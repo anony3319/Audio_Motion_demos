@@ -1,0 +1,1319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Learn New Sounds, Keep Old Moves: Temporal-Modal Replay</title>
+<meta name="claude:search" content="Academic project page for a computer vision paper on continual audio-driven 3D motion generation. Visitors watch side-by-side fine-tuning versus TMR videos, explore an animated hero of audio trajectories with a whitening lens, run a live replay-selection demo, and read interactive result charts. Looks like a dark-hero research project page with gold accents.">
+<meta name="description" content="Temporal-Modal Replay (TMR): continual audio-driven 3D motion generation that learns new sounds and keeps old moves.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23111826'/%3E%3Cpath d='M3 18 C8 6 12 6 16 16 S24 26 29 12' stroke='%23D9A21B' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preload" href="vendor/fonts/newsreader-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="vendor/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<style>
+@font-face{font-family:"Newsreader";font-style:normal;font-display:swap;font-weight:200 800;src:url(vendor/fonts/newsreader-latin-standard-normal.woff2) format("woff2-variations")}
+@font-face{font-family:"Newsreader";font-style:italic;font-display:swap;font-weight:200 800;src:url(vendor/fonts/newsreader-latin-standard-italic.woff2) format("woff2-variations")}
+@font-face{font-family:"Geist";font-style:normal;font-display:swap;font-weight:100 900;src:url(vendor/fonts/geist-latin-wght-normal.woff2) format("woff2-variations")}
+</style>
+<style>
+:root{
+  --paper:#FFFFFF;
+  --panel:#F7F6FB;
+  --panel-2:#EFEDF6;
+  --deep:#0A0912;
+  --ink:#15131F;
+  --ink-2:#4B4762;
+  --slate:#7A7591;
+  --rule:#E4E1EC;
+  --gold:#E3A322;
+  --gold-deep:#946500;
+  --gold-wash:rgba(227,163,34,.16);
+  --heat-0:#F1EFF7;
+  --head:"Newsreader",Georgia,"Times New Roman",serif;
+  --display:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --serif:"Geist",ui-sans-serif,system-ui,sans-serif;
+  --wide:1180px;
+  --text:700px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:17px;line-height:1.68;font-weight:400;-webkit-font-smoothing:antialiased;overflow-x:clip}
+a{color:inherit;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px}
+a:hover{text-decoration-color:var(--ink)}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px;border-radius:3px}
+.wrap{max-width:var(--wide);margin:0 auto;padding:0 28px}
+.prose{max-width:var(--text)}
+h1,h2,h3{font-family:var(--head);font-weight:600;letter-spacing:-.025em;line-height:1.08;margin:0}
+h2{font-size:clamp(26px,3.3vw,40px);margin-bottom:20px}
+h3{font-size:19px;letter-spacing:-.015em;margin-bottom:8px}
+p{margin:0 0 1em}
+.num{font-family:var(--display);font-variant-numeric:tabular-nums}
+.gold{color:var(--gold-deep)}
+.muted{color:var(--slate)}
+section{padding:96px 0 0}
+.lede{font-size:20px;line-height:1.6;color:var(--ink-2)}
+.note{font-size:15px;color:var(--ink-2);line-height:1.5}
+
+/* nav */
+nav.top{position:sticky;top:0;z-index:20;background:rgba(15,13,24,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid transparent;transition:border-color .2s}
+nav.top.scrolled{border-bottom-color:var(--rule)}
+nav.top .wrap{display:flex;align-items:center;gap:26px;height:54px;font-family:var(--display);font-size:15px}
+nav.top .mark{font-family:var(--head);font-weight:700;letter-spacing:-.02em;font-size:17px;color:var(--gold);text-decoration:none;margin-right:auto}
+nav.top a.l{text-decoration:none;color:var(--ink-2)}
+nav.top a.l:hover{color:var(--ink)}
+@media (max-width:760px){nav.top a.l.opt{display:none}}
+
+/* hero: the weave */
+.hero{position:relative;min-height:max(640px,min(94vh,980px));background:var(--paper);color:#EEF1F5;overflow:hidden;display:flex;align-items:flex-end;padding:0 0 56px;isolation:isolate}
+#weave{position:absolute;inset:0;width:100%;height:100%;z-index:-2;cursor:crosshair}
+.scrim{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(180deg,rgba(15,13,24,0) 0%,rgba(15,13,24,0) 46%,rgba(15,13,24,.78) 74%,rgba(15,13,24,.96) 100%)}
+.hero-in{position:relative;width:100%;pointer-events:none}
+.hero-in a,.hero-in .btn{pointer-events:auto}
+.venue{font-family:var(--display);font-size:15px;color:#AEB7C7;margin-bottom:20px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.pill{display:inline-block;border:1.5px solid #EEF1F5;color:#EEF1F5;border-radius:999px;padding:2px 12px;font-weight:600}
+.hero h1{font-size:clamp(38px,6.4vw,94px);font-weight:700;letter-spacing:-.035em;line-height:.98;max-width:12ch;color:#fff;text-shadow:0 2px 30px rgba(15,13,24,.6)}
+.hero h1 .second{display:block;color:var(--gold)}
+.hero .sub{font-family:var(--display);font-size:clamp(19px,2.1vw,25px);font-weight:600;letter-spacing:-.01em;margin:20px 0 8px;max-width:34ch;line-height:1.2;color:#DDE3EC}
+.authors{font-family:var(--display);font-size:16px;color:#AEB7C7;margin:10px 0 24px}
+.btns{display:flex;flex-wrap:wrap;gap:10px}
+.btn{font-family:var(--display);font-size:15.5px;font-weight:700;display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:999px;background:var(--ink);color:var(--paper);text-decoration:none;border:1.5px solid var(--ink)}
+.btn:hover{background:var(--ink-2)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#0F0D18;box-shadow:0 0 28px rgba(244,181,63,.35)}
+.btn.gold:hover{background:#F0BC3A}
+.btn.ghost{background:transparent;color:#EEF1F5;border-color:#EEF1F5}
+.btn.ghost:hover{background:rgba(255,255,255,.08)}
+.btn[aria-disabled="true"]{background:transparent;color:#7C8698;border-color:#3A4458;cursor:default}
+.lens-hint{font-family:var(--display);font-size:14px;color:#8F9BB3;max-width:62ch;margin:22px 0 0;line-height:1.45}
+.hud{position:absolute;top:22px;left:0;right:0;max-width:var(--wide);margin:0 auto;padding:0 28px;display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-family:var(--display);font-size:13.5px;color:#AEB7C7;pointer-events:none}
+.hud .sess{display:flex;align-items:center;gap:12px;color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+.hud .trk{display:inline-flex;gap:4px}
+.hud .trk i{width:16px;height:4px;border-radius:2px;background:#2E2944;transition:background .3s}
+.hud .trk i.on{background:#C3CAD7}
+.hud .trk i.cur{background:var(--gold)}
+.hud .key{display:flex;gap:16px;flex-wrap:wrap}
+.hud .key span{display:inline-flex;align-items:center;gap:6px}
+.hud .key i{width:16px;height:3px;border-radius:2px;display:inline-block}
+.k-new{background:#B0BEFF}.k-old{background:#4E4870}.k-gold{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+@media (max-width:700px){.hud .key{display:none}.lens-hint{display:none}}
+section.first{padding-top:64px}
+
+/* forgetting maps */
+.maps{margin-top:0;box-shadow:0 40px 120px -60px rgba(124,77,181,.5);background:var(--panel);border-radius:14px;padding:30px 30px 24px;border:1px solid var(--rule)}
+.maps-head{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:20px}
+.maps-head p{margin:0;max-width:58ch;font-size:16px;color:var(--ink-2)}
+.maps-grid{display:grid;grid-template-columns:1fr 1fr;gap:34px}
+@media (max-width:820px){.maps-grid{grid-template-columns:1fr}}
+.map-title{display:flex;justify-content:space-between;align-items:baseline;font-family:var(--display);margin-bottom:8px}
+.map-title b{font-family:var(--head);font-weight:600;font-size:17px;letter-spacing:-.01em}
+.map-title .fav{font-size:15px;color:var(--ink-2)}
+.map-title .fav strong{font-family:var(--head);font-size:20px;color:var(--ink)}
+.map-tmr .map-title b{color:var(--gold-deep)}
+.heat svg{width:100%;height:auto;display:block;overflow:visible}
+.heat text{font-family:var(--display);font-size:11px;fill:var(--ink-2)}
+.heat rect.cell{transition:fill .5s ease}
+.heat rect.cell.hot{stroke:var(--gold);stroke-width:2.5}
+.maps-foot{display:flex;justify-content:space-between;align-items:center;gap:20px;flex-wrap:wrap;margin-top:18px;font-family:var(--display);font-size:14px;color:var(--ink-2)}
+.legend-bar{display:flex;align-items:center;gap:8px}
+.legend-bar span.g{width:150px;height:10px;border-radius:5px;background:linear-gradient(90deg,#F1EFF7,#9C7BD1,#EE4D64)}
+.readout{min-height:22px;font-family:var(--display);font-size:15px}
+.replay{font-family:var(--display);font-size:14px;background:none;border:1.5px solid var(--rule);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink)}
+.replay:hover{border-color:var(--ink)}
+
+/* tldr */
+.tldr{display:grid;grid-template-columns:minmax(0,var(--text)) 1fr;gap:56px;align-items:start}
+@media (max-width:980px){.tldr{grid-template-columns:1fr;gap:28px}}
+.facts{border-left:3px solid var(--gold);padding-left:22px;font-family:var(--display);font-size:16px;line-height:1.35}
+.facts div{padding:10px 0;border-bottom:1px solid var(--rule)}
+.facts div:last-child{border-bottom:0}
+.facts b{font-family:var(--head);font-weight:600;display:block;font-size:23px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+
+/* tabs & chips */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:26px 0 18px;border-bottom:1.5px solid var(--rule)}
+.tab{font-family:var(--display);font-size:16px;font-weight:600;background:none;border:0;padding:10px 14px 12px;cursor:pointer;color:var(--slate);border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.tab small{display:block;font-weight:400;font-size:12.5px}
+.tab[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--gold)}
+.tab:hover{color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px;align-items:center;font-family:var(--display);font-size:14px}
+.chip{font-family:var(--display);font-size:14px;border:1.5px solid var(--rule);background:var(--panel);border-radius:999px;padding:4px 12px;cursor:pointer;color:var(--ink)}
+.chip[aria-pressed="true"]{background:var(--gold);color:#0F0D18;border-color:var(--gold);font-weight:700}
+.chip:hover{border-color:var(--ink)}
+
+/* players */
+.stage{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:32px;align-items:start}
+@media (max-width:980px){.stage{grid-template-columns:1fr}}
+.player{background:#000;border-radius:12px;overflow:hidden;position:relative}
+.player.light{background:#fff;border:1px solid var(--rule);box-shadow:0 30px 80px -40px rgba(244,181,63,.25)}
+.wipe{position:relative;margin:0 auto;touch-action:pan-y;cursor:ew-resize;user-select:none}
+.wipe video{display:block;width:100%;height:100%;object-fit:contain}
+.wipe .top{position:absolute;inset:0}
+.wipe .bar{position:absolute;top:0;bottom:0;width:0;border-left:2px solid var(--gold)}
+.wipe .knob{position:absolute;top:50%;left:-19px;width:38px;height:38px;margin-top:-19px;border-radius:50%;background:var(--gold);display:grid;place-items:center;box-shadow:0 2px 10px rgba(0,0,0,.35)}
+.wipe .knob svg{width:20px;height:20px}
+.wipe .tag{position:absolute;top:12px;font-family:var(--display);font-size:14px;font-weight:700;padding:3px 10px;border-radius:6px;pointer-events:none}
+.wipe .tag.l{left:12px;background:rgba(255,255,255,.9);color:#0F0D18}
+.wipe .tag.r{right:12px;background:var(--gold);color:#0F0D18}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:0;background:#fff}
+.duo video{width:100%;display:block;max-height:620px;object-fit:contain}
+.duo .lbl{position:relative}
+.vtag{position:absolute;top:12px;left:12px;font-family:var(--display);font-size:14px;font-weight:700;padding:3px 10px;border-radius:6px;background:rgba(24,32,46,.85);color:#fff}
+.vtag.g{background:var(--gold);color:#0F0D18}
+@media (max-width:620px){.duo.stack{grid-template-columns:1fr}}
+.ctrl{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--deep);color:var(--ink);font-family:var(--display);font-size:14px}
+.ctrl button{background:none;border:0;color:inherit;cursor:pointer;padding:4px;display:grid;place-items:center;border-radius:6px}
+.ctrl button svg{width:22px;height:22px}
+.ctrl input[type=range]{flex:1;accent-color:var(--gold)}
+.ctrl .t{font-variant-numeric:tabular-nums;min-width:86px;text-align:right;opacity:.85}
+.side h3{font-size:20px;line-height:1.2}
+.side .big{font-family:var(--display);font-size:15px;color:var(--ink-2);margin-top:18px;border-top:1px solid var(--rule);padding-top:14px}
+.side .big b{font-family:var(--head);font-weight:600;display:block;font-size:26px;color:var(--ink);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.side .big b .gold{color:var(--gold-deep)}
+.hint{font-family:var(--display);font-size:13.5px;color:var(--slate);margin-top:10px}
+
+.gen-label{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-family:var(--display);margin:0 0 16px;padding-top:18px;border-top:2px solid var(--ink)}
+.gen-label b{font-family:var(--head);font-weight:600;font-size:21px;letter-spacing:-.015em}
+.gen-label span{font-size:15px;color:var(--slate)}
+.tabpanel{margin-top:64px}
+.tabpanel:first-of-type{margin-top:40px}
+
+/* reel */
+.reel{background:var(--paper);color:#EEF1F5;padding:20px 0 84px}
+.reel h2{color:#fff;font-size:clamp(26px,3.6vw,44px)}
+.reel-sub{font-family:var(--display);font-size:17px;color:#AEB7C7;max-width:60ch;margin:0 0 32px}
+.reel-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.reel-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:#000;text-decoration:none;color:#fff;display:block;outline-offset:3px}
+.tile video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scale(var(--s,1));transition:transform .6s ease}
+.tile:hover video{transform:scale(calc(var(--s,1) * 1.04))}
+.tile .cap{position:absolute;left:0;right:0;bottom:0;padding:60px 16px 16px;background:linear-gradient(180deg,rgba(15,13,24,0),rgba(15,13,24,.92) 55%);font-family:var(--display)}
+.tile .cap b{display:block;font-size:18px;letter-spacing:-.01em}
+.tile .cap span{display:block;font-size:13px;color:#AEB7C7}
+.tile .cap strong{font-family:var(--head);font-weight:600;display:block;margin-top:10px;font-size:clamp(20px,2vw,27px);color:var(--gold);letter-spacing:-.02em;line-height:1.05;font-variant-numeric:tabular-nums}
+.tile .cap em{font-style:normal;display:block;font-size:13px;color:#DDE3EC;margin-top:3px}
+@media (max-width:620px){.reel-grid{gap:10px}.tile .cap{padding:40px 10px 10px}.tile .cap b{font-size:14px;line-height:1.2}.tile .cap span,.tile .cap em{display:none}.tile .cap strong{font-size:20px;margin-top:4px}}
+@media (prefers-reduced-motion:reduce){.tile video{transition:none}.tile:hover video{transform:scale(var(--s,1))}}
+
+/* novelty */
+.firsts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;margin-top:30px;border-top:2px solid var(--ink)}
+@media (max-width:820px){.firsts{grid-template-columns:1fr}}
+.first-item{padding:26px 30px 30px 0;border-bottom:1px solid var(--rule)}
+.first-item:nth-child(2n){padding-left:30px;padding-right:0;border-left:1px solid var(--rule)}
+@media (max-width:820px){.first-item:nth-child(2n){padding-left:0;border-left:0}}
+.first-item .kicker{display:inline-block;font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold-deep);background:var(--gold-wash);border-radius:4px;padding:2px 8px;margin-bottom:12px}
+.first-item h3{font-size:clamp(19px,1.9vw,24px);letter-spacing:-.02em;margin-bottom:12px;line-height:1.18}
+.first-item p{font-size:17px;color:var(--ink-2);margin:0}
+.first-item .proof{font-family:var(--display);font-size:14px;color:var(--ink);margin-top:14px;padding-top:12px;border-top:1px dashed var(--rule)}
+
+/* polish */
+.numbers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:34px;border:1px solid var(--rule);border-radius:16px;overflow:hidden;background:var(--panel)}
+@media (max-width:900px){.numbers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.numbers div{padding:22px 22px 24px;border-right:1px solid var(--rule);font-family:var(--display);font-size:14.5px;color:var(--ink-2);line-height:1.45}
+.numbers div:last-child{border-right:0}
+@media (max-width:900px){.numbers div:nth-child(2){border-right:0}.numbers div:nth-child(-n+2){border-bottom:1px solid var(--rule)}}
+.numbers b{display:block;font-family:var(--head);font-weight:600;font-size:clamp(22px,2.4vw,30px);color:var(--gold);letter-spacing:-.02em;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.numbers b .muted{color:var(--slate);font-size:.62em}
+details.math{margin:6px 0 18px;border:1px solid var(--rule);border-radius:12px;background:var(--panel)}
+details.math summary{cursor:pointer;list-style:none;padding:14px 20px;font-family:var(--display);font-weight:700;font-size:15px;color:var(--gold-deep);display:flex;align-items:center;gap:10px}
+details.math summary::-webkit-details-marker{display:none}
+details.math summary::before{content:"+";font-family:var(--head);font-size:18px;width:18px;text-align:center}
+details.math[open] summary::before{content:"−"}
+details.math .two{padding:0 20px 8px}
+.hero-chart{padding:34px 34px 26px;margin-top:30px;background:radial-gradient(120% 140% at 85% 0%,rgba(124,77,181,.18),transparent 60%),var(--panel)}
+.hero-chart h3{font-size:clamp(22px,2.6vw,32px);margin-bottom:10px}
+.hero-chart .s{font-size:16px;max-width:64ch}
+.wide-facts .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 34px;border-left:0;padding-left:0}
+.wide-facts .facts div{border-bottom:0;border-top:2px solid var(--gold);padding-top:14px}
+@media (max-width:820px){.wide-facts .facts{grid-template-columns:1fr}}
+
+/* type: serif display, Geist text */
+h1,h2,h3,.numbers b,.facts b,.side .big b,.tile .cap strong,.gen-label b,.map-title b,.map-title .fav strong,.stats b,.step .n,nav.top .mark{font-weight:400}
+h1,h2,h3{letter-spacing:-.012em;line-height:1.02}
+.hero h1{font-size:clamp(56px,9.4vw,138px);letter-spacing:-.02em;line-height:.92}
+.hero h1 .second{font-style:italic}
+h2{font-size:clamp(36px,4.6vw,58px)}
+.reel h2{font-size:clamp(34px,4.4vw,56px)}
+.hero-chart h3{font-size:clamp(30px,3.2vw,42px)}
+.chartbox h3{font-size:24px;line-height:1.1}
+.first-item h3{font-size:clamp(25px,2.5vw,33px);line-height:1.08}
+.side h3{font-size:28px;line-height:1.08}
+.step h3{font-size:22px;line-height:1.1}
+.step .n{font-size:22px;font-style:italic}
+.numbers b{font-size:clamp(30px,3.2vw,42px)}
+.facts b{font-size:32px}
+.side .big b{font-size:36px}
+.tile .cap b{font-size:17px}
+.tile .cap strong{font-size:clamp(30px,2.8vw,40px)}
+.gen-label b{font-size:30px}
+.map-title b{font-size:24px}
+.map-title .fav strong{font-size:26px}
+.stats b{font-size:28px}
+nav.top .mark{font-size:24px;font-style:italic;letter-spacing:0}
+.hero .sub{font-weight:500;letter-spacing:-.015em}
+.btn,.chip,.tab{letter-spacing:-.01em}
+
+/* novelty detail */
+.nov-sub{margin-top:64px}
+.nov-h{font-size:clamp(28px,3vw,38px);margin-bottom:10px}
+.nov-p{color:var(--ink-2);max-width:68ch;margin-bottom:24px}
+.fams{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:980px){.fams{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:620px){.fams{grid-template-columns:1fr}}
+.fam{background:var(--panel);border:1px solid var(--rule);border-radius:14px;padding:20px 20px 18px;display:flex;flex-direction:column}
+.fam-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px}
+.fam-h b{font-family:var(--head);font-weight:400;font-size:24px;line-height:1.05}
+.fam-h span{font-size:12.5px;color:var(--slate);text-align:right}
+.fam-a{font-size:14.5px;color:var(--ink);margin:0 0 8px;line-height:1.5}
+.fam-b{font-size:14.5px;color:var(--ink-2);margin:0 0 12px;line-height:1.5}
+.fam-e{margin:auto 0 0;padding-top:10px;border-top:1px dashed var(--rule);font-size:13px;color:var(--slate);font-variant-numeric:tabular-nums}
+.fam-key{border-color:var(--gold);background:linear-gradient(160deg,rgba(244,181,63,.12),rgba(244,181,63,.02) 60%),var(--panel)}
+.fam-key .fam-h b{color:var(--gold)}
+.fam-key .fam-e{color:var(--gold-deep);border-top-color:rgba(244,181,63,.4)}
+table.protect{width:100%;border-collapse:collapse;font-size:14.5px;min-width:760px}
+table.protect th{text-align:left;font-weight:600;font-size:13px;color:var(--slate);padding:10px 12px;border-bottom:1.5px solid var(--ink)}
+table.protect td{padding:11px 12px;border-bottom:1px solid var(--rule);vertical-align:middle;color:var(--ink-2)}
+table.protect td:first-child b{display:block;color:var(--ink);font-weight:600;font-size:15px}
+table.protect td:first-child{white-space:nowrap;min-width:140px}
+table.protect td:first-child span{font-size:12.5px;color:var(--slate)}
+table.protect td.ax{white-space:nowrap}
+table.protect .yes{display:inline-block;background:var(--gold);color:#0F0D18;font-weight:700;border-radius:999px;padding:2px 12px;font-size:13px}
+table.protect .no{color:var(--slate);font-size:13px}
+table.protect td.fv{width:30%;position:relative}
+table.protect td.fv i{display:block;height:8px;border-radius:4px;background:#5E5880;margin-bottom:4px}
+table.protect td.fv em{font-style:normal;font-variant-numeric:tabular-nums;font-size:13.5px}
+table.protect tr.me td{background:rgba(244,181,63,.10);color:var(--ink)}
+table.protect tr.me td:first-child b{color:var(--gold);font-family:var(--head);font-weight:400;font-size:22px}
+table.protect tr.me td.fv i{background:var(--gold)}
+table.protect tr.me td.fv em{color:var(--gold-deep);font-weight:700}
+.nov-note{font-size:14.5px;color:var(--ink-2);max-width:80ch;margin-top:16px}
+.numbers{margin-top:56px}
+.hero-kicker{display:inline-block;font-size:15px;font-weight:600;color:var(--gold-deep);border:1px solid rgba(244,181,63,.45);background:rgba(244,181,63,.08);border-radius:999px;padding:5px 14px;margin:0 0 22px;letter-spacing:-.005em}
+
+/* numbers in Geist: normal proportions */
+.numbers b,.facts b,.side .big b,.tile .cap strong,.stats b,.map-title .fav strong{font-family:var(--display);font-weight:600;letter-spacing:-.035em;font-style:normal}
+.numbers b{font-size:clamp(26px,2.6vw,34px)}
+.numbers b .muted{font-size:.6em;letter-spacing:-.01em}
+.numbers div{padding:20px 22px 20px}
+.facts b{font-size:26px}
+.side .big b{font-size:30px}
+.tile .cap strong{font-size:clamp(24px,2.3vw,32px)}
+.stats b{font-size:22px}
+.map-title .fav strong{font-size:22px}
+table.protect td{padding:8px 12px}
+table.protect tr.me td:first-child b{font-family:var(--display);font-weight:700;font-size:16px}
+table.protect td.fv i{height:6px}
+
+/* white page, dark showpieces */
+.hero,.reel{--paper:#0F0D18;--panel:#17142A;--panel-2:#211D36;--ink:#F2EFF9;--ink-2:#BDB7D1;--slate:#8C86A6;--rule:#2E2944;--gold:#F4B53F;--gold-deep:#946500;--gold-wash:rgba(244,181,63,.14);background:#0F0D18;color:#F2EFF9}
+.lab,pre.bib,.tip{--paper:#0F0D18;--panel:#17142A;--panel-2:#211D36;--ink:#F2EFF9;--ink-2:#BDB7D1;--slate:#8C86A6;--rule:#2E2944;--gold:#F4B53F;--gold-deep:#946500;--gold-wash:rgba(244,181,63,.14);}
+.lab{background:#17142A;border-color:#2E2944}
+pre.bib{background:#17142A}
+.ctrl{color:#F2EFF9}
+nav.top{background:rgba(255,255,255,.86)}
+nav.top .mark{color:var(--gold-deep)}
+.numbers b{color:var(--gold-deep)}
+.fam-key .fam-h b,table.protect tr.me td:first-child b{color:var(--gold-deep)}
+.maps{box-shadow:0 30px 80px -50px rgba(124,77,181,.35)}
+.hero-chart{background:radial-gradient(120% 140% at 85% 0%,rgba(124,77,181,.08),transparent 60%),var(--panel)}
+.player.light{box-shadow:0 24px 60px -36px rgba(21,19,31,.35)}
+.reel{padding-bottom:96px}
+
+/* headings in Newsreader: normal proportions */
+h1,h2,h3,.gen-label b,.map-title b,.step .n,nav.top .mark,.fam-h b{font-weight:500;font-variation-settings:"opsz" 72}
+.hero h1{font-size:clamp(46px,7.4vw,108px);letter-spacing:-.03em;line-height:.98}
+h2{font-size:clamp(30px,3.7vw,46px);letter-spacing:-.025em;line-height:1.06}
+.reel h2{font-size:clamp(30px,3.6vw,44px)}
+.hero-chart h3{font-size:clamp(26px,2.8vw,34px)}
+.first-item h3{font-size:clamp(21px,2vw,26px);line-height:1.15}
+.side h3{font-size:24px;line-height:1.12}
+.chartbox h3{font-size:21px}
+.step h3{font-size:19px}
+.step .n{font-size:20px}
+.nov-h{font-size:clamp(25px,2.6vw,32px)}
+.fam-h b{font-size:21px}
+.gen-label b{font-size:25px}
+.map-title b{font-size:21px}
+nav.top .mark{font-size:21px}
+h1,h2,h3{letter-spacing:-.02em}
+/* method */
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:34px 0 10px;border-top:2px solid var(--ink)}
+@media (max-width:980px){.steps{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.steps{grid-template-columns:1fr}}
+.step{padding:18px 20px 20px 0;border-right:1px solid var(--rule);padding-left:18px}
+.step:first-child{padding-left:0}
+.step:last-child{border-right:0}
+.step .n{font-family:var(--head);font-weight:700;font-size:15px;color:var(--slate)}
+.step.new .n{color:var(--gold-deep)}
+.step h3{font-size:16px;margin:6px 0 8px}
+.step p{font-size:15.5px;line-height:1.5;color:var(--ink-2);margin:0}
+.step .newtag{display:inline-block;font-family:var(--display);font-size:12px;font-weight:700;background:var(--gold-wash);color:var(--gold-deep);border-radius:4px;padding:1px 7px;margin-top:10px}
+.eq{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:16px 20px;margin:18px 0;overflow-x:auto}
+.eq .cap{font-family:var(--display);font-size:14px;color:var(--ink-2);margin-top:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.two>div,.stage>div,.tldr>div,.grid2>div{min-width:0}
+@media (max-width:900px){.two{grid-template-columns:1fr;gap:0}}
+.katex{font-size:1.06em}
+
+/* playground */
+.lab{background:var(--panel);border:1px solid var(--rule);color:#E8ECF2;border-radius:16px;padding:34px 34px 30px;margin-top:30px}
+.lab h3{color:#fff}
+.lab .note{color:#AEB7C7}
+.lab-ctrl{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-bottom:22px;font-family:var(--display);font-size:15px}
+.seg{display:inline-flex;border:1.5px solid #3A3454;border-radius:999px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{font-family:var(--display);font-size:14px;background:none;border:0;color:#C3CAD7;padding:6px 13px;border-radius:999px;cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--gold);color:#0F0D18;font-weight:700}
+.lab input[type=range]{accent-color:var(--gold);width:170px;vertical-align:middle}
+.lab .rbtn{font-family:var(--display);font-size:14px;background:none;border:1.5px solid #3A3454;color:#E8ECF2;padding:6px 14px;border-radius:999px;cursor:pointer}
+.lab .rbtn:hover{border-color:#E8ECF2}
+.lab-grid{display:grid;grid-template-columns:1fr 1.15fr 1.25fr;gap:26px}
+@media (max-width:1020px){.lab-grid{grid-template-columns:1fr}}
+.panel-d h4{font-family:var(--display);font-size:16px;font-weight:700;margin:0 0 2px;color:#fff;letter-spacing:-.01em}
+.panel-d .s{font-family:var(--display);font-size:13px;color:#99A3B5;margin-bottom:10px;min-height:34px}
+.panel-d canvas{width:100%;display:block;background:var(--deep);border-radius:10px}
+.stats{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:20px;font-family:var(--display);font-size:14px;color:#AEB7C7}
+.stats b{font-family:var(--head);color:#fff;font-size:20px;font-variant-numeric:tabular-nums;display:block}
+.stats .tm b{color:var(--gold)}
+.ymodes{display:inline-flex;gap:4px;margin-left:6px}
+.ymodes button{font-family:var(--display);font-size:12px;background:none;border:1px solid #3A3454;color:#C3CAD7;border-radius:5px;padding:1px 7px;cursor:pointer}
+.ymodes button[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
+
+/* results */
+.gen-table{width:100%;border-collapse:collapse;font-family:var(--display);font-size:15px;margin-top:18px}
+.gen-table th{text-align:left;font-weight:600;color:var(--slate);font-size:13.5px;padding:8px 10px;border-bottom:1.5px solid var(--ink)}
+.gen-table td{padding:12px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+.gen-table td.r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.gen-table td .m{display:block;color:var(--slate);font-size:13px}
+.gen-table tr td:first-child b{font-size:16.5px}
+.tm-cell{background:var(--gold-wash);font-weight:700}
+.wrapx{overflow-x:auto}
+.chartbox{background:var(--panel);border:1px solid var(--rule);border-radius:12px;padding:24px 24px 18px;margin-top:22px}
+.chartbox svg{width:100%;height:auto;display:block;overflow:visible}
+.chartbox svg text{font-family:var(--display);font-size:12px;fill:var(--ink-2)}
+.chartbox h3{font-size:17px;line-height:1.25}
+.chartbox .s{font-family:var(--display);font-size:14px;color:var(--ink-2);margin-bottom:14px;max-width:70ch}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.legend button{font-family:var(--display);font-size:13px;border:1px solid var(--rule);background:var(--panel-2);border-radius:999px;padding:2px 10px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--ink)}
+.legend button i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.legend button[aria-pressed="true"]{border-color:var(--ink);font-weight:700}
+.sr-table{width:100%;border-collapse:collapse;font-family:var(--display);font-size:14.5px}
+.sr-table th,.sr-table td{padding:7px 8px;text-align:right;border-bottom:1px solid var(--rule);font-variant-numeric:tabular-nums}
+.sr-table th:first-child,.sr-table td:first-child{text-align:left}
+.sr-table th{color:var(--slate);font-weight:600;font-size:13px;border-bottom:1.5px solid var(--ink)}
+.sr-table tr.ft td{color:var(--slate)}
+.sr-table tr.tmr td{background:var(--gold-wash);font-weight:700}
+.sr-table td.best{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:3px}
+
+/* cite */
+pre.bib{background:var(--panel);border:1px solid var(--rule);color:#E8ECF2;border-radius:12px;padding:22px 24px;font-size:14px;line-height:1.55;overflow-x:auto;position:relative}
+.copy{position:absolute;top:12px;right:12px;font-family:var(--display);font-size:13px;background:var(--gold);border:0;border-radius:999px;padding:4px 12px;cursor:pointer;color:#0F0D18;font-weight:700}
+footer{padding:80px 0 60px;font-family:var(--display);font-size:14px;color:var(--slate)}
+.tip{position:fixed;pointer-events:none;background:var(--panel-2);border:1px solid var(--rule);color:#fff;font-family:var(--display);font-size:13px;padding:7px 10px;border-radius:7px;z-index:50;opacity:0;transition:opacity .12s;max-width:260px;line-height:1.35}
+.tip.on{opacity:1}
+</style>
+</head>
+<body>
+
+<nav class="top" id="nav">
+  <div class="wrap">
+    <a class="mark" href="#top">TMR</a>
+    <a class="l" href="#new">What's new</a>
+    <a class="l" href="#videos">Videos</a>
+    <a class="l opt" href="#method">Method</a>
+    <a class="l" href="#lab">Try it</a>
+    <a class="l opt" href="#results">Results</a>
+    <a class="l opt" href="#cite">Cite</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <canvas id="weave" aria-hidden="true"></canvas>
+  <div class="scrim" aria-hidden="true"></div>
+  <div class="hud" aria-hidden="true">
+    <div class="sess"><span id="hud-k">Session 0</span><span class="trk" id="hud-trk"></span></div>
+    <div class="key"><span><i class="k-new"></i>new session</span><span><i class="k-old"></i>fading: what fine-tuning forgets</span><span><i class="k-gold"></i>what TMR replays</span></div>
+  </div>
+  <div class="wrap hero-in">
+    <p class="hero-kicker">The first replay rule built on how sound unfolds in time</p>
+    <h1>Learn New Sounds, <span class="second">Keep Old Moves</span></h1>
+    <p class="sub">Temporal-Modal Replay for continual 3D motion generation</p>
+    <p class="authors">Anonymous authors</p>
+    <div class="btns">
+      <a class="btn gold" href="#videos">Watch the comparisons</a>
+      <a class="btn ghost" href="#lab">Run TMR in your browser</a>
+      <span class="btn" aria-disabled="true">Paper coming soon</span>
+      <span class="btn" aria-disabled="true">Code coming soon</span>
+    </div>
+    <p class="lens-hint">Each thread stands for one past clip's audio, drawn across its frames. Move over the weave: the lens gives every temporal pattern equal weight, as TMR does, and the quiet, sharply timed patterns rise out of the noise.</p>
+  </div>
+</header>
+
+<section class="reel" id="reel" aria-labelledby="reel-h">
+  <div class="wrap">
+    <h2 id="reel-h">One replay rule. Four kinds of motion.</h2>
+    <p class="reel-sub">Each model below has gone on to learn new speakers, sound types, conversation partners or dance genres, and with TMR it still gets the earlier ones right. Select a clip to see it next to fine-tuning.</p>
+    <div class="reel-grid" id="reel-grid"></div>
+  </div>
+</section>
+
+<section id="new" class="first">
+  <div class="wrap">
+    <div class="prose">
+      <h2>What's new: four contributions</h2>
+      <p class="lede">Audio-driven 3D motion generators are trained once and frozen, yet the voices, rhythms and dance styles they serve keep changing. Fine-tuning on new data erases the past, and retraining on everything doesn't scale. Continual learning has been studied for classifiers, image generators, text-conditioned motion and 2D gesture, but, to our knowledge, never for 3D motion driven by audio. We set up that problem and make four contributions.</p>
+    </div>
+    <div class="firsts">
+      <div class="first-item"><span class="kicker">First benchmark</span><h3>Continual audio-driven 3D motion, benchmarked for the first time</h3><p>Six generators from four model families, spanning co-speech gesture, spatial-audio reaction, two-person conversation and music-to-dance, from a flow-matching gesture model to an 849M-parameter language model of music and motion.</p><div class="proof">3 to 9 sessions per generator, 12 baselines covering all four continual-learning families</div></div>
+      <div class="first-item"><span class="kicker">First rule on the time axis</span><h3>The first replay rule built on how the sound unfolds in time</h3><p>Existing selection rules score clips by loss, by parameter gradient or by one pooled feature vector, and none of the baselines involves the frame axis of the conditioning signal. TMR matches the past along every temporal mode of the audio, each in its own units.</p><div class="proof">Swap frames for channels and forgetting rises 2.5×; drop the per-mode units and it rises 3.7×</div></div>
+      <div class="first-item"><span class="kicker">Theory</span><h3>A matching target that is provably worst-case optimal</h3><p>Over one update and to first order, a buffer adds forgetting only through its gradient gap, and the audio's linear share of that gap is set by the mismatch of mean trajectories. Whitened modal matching is the worst-case optimal target when the generator's response is unknown but bounded per standard deviation.</p><div class="proof">Propositions 1–3 and Theorem 1, with a greedy rate of 2·diam/√(b+2)</div></div>
+      <div class="first-item"><span class="kicker">New metric</span><h3>StyleRetention: a metric that sees style forgetting</h3><p>An artifact-robust genre classifier reads the style of generated dance and rejects motion that isn't dance, where Fréchet distances barely separate genres.</p><div class="proof">Spearman ρ = 0.83 with human style ratings, against −0.09 to 0.15 for Fréchet distances</div></div>
+    </div>
+    <div class="nov-sub">
+      <h3 class="nov-h">Why existing remedies fall short</h3>
+      <p class="nov-p">Most continual-learning methods were designed for image classification, with one label per image. An audio–motion clip couples two sequences frame by frame, with many valid motions for each sound, so each classic remedy leans on something that isn't there.</p>
+      <div class="fams">
+        <div class="fam"><div class="fam-h"><b>Regularization</b><span>EWC, UCL</span></div><p class="fam-a">Assumes the importance of each parameter can be read from a likelihood.</p><p class="fam-b">Flow matching and diffusion train on a regression surrogate, so that importance is only a proxy.</p><p class="fam-e">EWC 0.720, UCL 0.829</p></div>
+        <div class="fam"><div class="fam-h"><b>Distillation</b><span>LwF</span></div><p class="fam-a">Assumes the old model, queried on the data at hand, describes the old sessions.</p><p class="fam-b">The data at hand is the new speaker's audio, so the old mapping is held only where the new speaker speaks.</p></div>
+        <div class="fam"><div class="fam-h"><b>Gradient projection</b><span>GPM</span></div><p class="fam-a">Assumes old and new sessions occupy separable subspaces.</p><p class="fam-b">Speakers share phonetics and body kinematics, so the directions that protect old speakers are needed by new ones.</p></div>
+        <div class="fam"><div class="fam-h"><b>Architecture</b><span>SD-LoRA</span></div><p class="fam-a">Assumes a session label at inference, or a pretrained backbone to adapt.</p><p class="fam-b">No session label is given at inference, and GestureLSM starts from scratch.</p><p class="fam-e">SD-LoRA 0.619</p></div>
+        <div class="fam"><div class="fam-h"><b>Generative replay</b><span>GenRep</span></div><p class="fam-a">Assumes a second generator can reproduce the old data.</p><p class="fam-b">It must produce paired audio and motion, and its errors are trained on again in every later session.</p><p class="fam-e">GenRep 0.458</p></div>
+        <div class="fam fam-key"><div class="fam-h"><b>Replay of stored clips</b><span>ER, MIR, CSReL, OCS, GCR</span></div><p class="fam-a">Assumes the loss can be evaluated on a stored clip.</p><p class="fam-b">This holds for every generator. The open question is which clips to keep, and that is the question TMR answers.</p><p class="fam-e">0.185 for TMR, 0.369 to 0.550 for the other rules</p></div>
+      </div>
+    </div>
+    <div class="nov-sub">
+      <h3 class="nov-h">What each method protects</h3>
+      <p class="nov-p">Every baseline protects earlier sessions through parameters, losses, gradients or random draws. None of them looks at how the audio unfolds over frames. TMR is built on exactly that, and it forgets the least.</p>
+      <div class="wrapx">
+      <table class="protect">
+        <thead><tr><th>Method</th><th>What protects earlier sessions</th><th>Uses the time axis of the audio</th><th>Forgetting on BEAT2 (F<sub>avg</sub>, lower is better)</th></tr></thead>
+        <tbody>
+          <tr class="me"><td><b>TMR (ours)</b><span>Replay</span></td><td>Weighted clips whose mean matches the past along every whitened temporal mode of the audio</td><td class="ax"><span class="yes">Yes</span></td><td class="fv"><i style="width:22.3%"></i><em>0.185</em></td></tr>
+          <tr><td><b>MIR</b><span>Replay</span></td><td>Clips whose loss rises most under a virtual update</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:44.5%"></i><em>0.369</em></td></tr>
+          <tr><td><b>CSReL</b><span>Replay</span></td><td>Clips with the largest reducible loss</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:45.6%"></i><em>0.378</em></td></tr>
+          <tr><td><b>GCR</b><span>Replay</span></td><td>A weighted coreset whose gradient matches the past</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:45.7%"></i><em>0.379</em></td></tr>
+          <tr><td><b>POCL</b><span>Optimization</span></td><td>An update direction from Pareto optimization over earlier sessions</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:49.2%"></i><em>0.408</em></td></tr>
+          <tr><td><b>GenRep</b><span>Replay</span></td><td>Samples drawn from a generative model of earlier data</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:55.2%"></i><em>0.458</em></td></tr>
+          <tr><td><b>STAR</b><span>Regularization</span></td><td>Stable predictions on buffered clips under a worst-case weight perturbation</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:60.7%"></i><em>0.503</em></td></tr>
+          <tr><td><b>C-Flat</b><span>Optimization</span></td><td>Flatter minima of the loss</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:64.4%"></i><em>0.534</em></td></tr>
+          <tr><td><b>ER</b><span>Replay</span></td><td>Clips drawn uniformly at random</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:66.0%"></i><em>0.547</em></td></tr>
+          <tr><td><b>OCS</b><span>Replay</span></td><td>Clips chosen by the similarity and diversity of their gradients</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:66.3%"></i><em>0.550</em></td></tr>
+          <tr><td><b>SD-LoRA</b><span>Architecture</span></td><td>Low-rank components on a fixed backbone</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:74.7%"></i><em>0.619</em></td></tr>
+          <tr><td><b>EWC</b><span>Regularization</span></td><td>A penalty on parameter change, weighted by Fisher information</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:86.9%"></i><em>0.720</em></td></tr>
+          <tr><td><b>UCL</b><span>Regularization</span></td><td>A penalty on parameter change, weighted by a learned uncertainty per node</td><td class="ax"><span class="no">No</span></td><td class="fv"><i style="width:100.0%"></i><em>0.829</em></td></tr>
+        </tbody>
+      </table>
+      </div>
+      <p class="nov-note">Two more differences. A clip's loss or gradient changes with the noise that diffusion and flow matching sample, while TMR's audio trajectories are a fixed function of the audio. And random sampling keeps clips in proportion to their density, so rare kinds of trajectory get few clips at small budgets; TMR's buffer reaches 0.481 of the regions Speaker 2's pool occupies, against 0.302 for random replay.</p>
+    </div>
+
+    <div class="numbers" aria-label="Key results">
+      <div><b>0.185 <span class="muted">vs 0.369</span></b><span>forgetting on BEAT2, against the strongest of twelve baselines</span></div>
+      <div><b>3.5× less</b><span>forgetting in two-person conversation, while learning new participants better than fine-tuning</span></div>
+      <div><b>97.5%</b><span>of blind style choices prefer TMR over fine-tuning on earlier dance genres</span></div>
+      <div><b>22 ms</b><span>for the TMR-specific selection stages; zero added parameters</span></div>
+    </div>
+
+  </div>
+</section>
+
+<section id="forget">
+  <div class="wrap">
+    <div class="maps" aria-labelledby="maps-h">
+      <div class="maps-head">
+        <h3 id="maps-h">What fine-tuning forgets, and what TMR keeps</h3>
+        <p>GestureLSM learns nine BEAT2 speakers one after another. Each cell is how much an earlier speaker's FGD has risen since it was learned. Replaying 10% of each past session, TMR cuts average forgetting by 74% and learns new speakers just as well.</p>
+      </div>
+      <div class="maps-grid">
+        <div class="map-ft">
+          <div class="map-title"><b>Fine-tuning</b><span class="fav">F<sub>avg</sub> <strong class="num">1.400</strong></span></div>
+          <div class="heat" id="heat-ft"></div>
+        </div>
+        <div class="map-tmr">
+          <div class="map-title"><b>TMR (ours)</b><span class="fav">F<sub>avg</sub> <strong class="num">0.363</strong> <span class="gold">−74%</span></span></div>
+          <div class="heat" id="heat-tmr"></div>
+        </div>
+      </div>
+      <div class="maps-foot">
+        <div class="legend-bar">Rise in FGD <span>0</span><span class="g" aria-hidden="true"></span><span>2+</span></div>
+        <div class="readout" id="readout" aria-live="polite">Hover a cell to compare the two models.</div>
+        <button class="replay" id="replay">Replay sessions</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+<section id="videos">
+  <div class="wrap">
+    <div class="prose">
+      <h2>Same input, two memories</h2>
+      <p>Each pair is generated from the same held-out input by two models that learned the same sessions in the same order. One was fine-tuned; the other replayed a TMR buffer. The test input always belongs to a speaker, genre or participant learned <em>earlier</em>.</p>
+    </div>
+
+    <div class="tabpanel" data-panel="beat" id="show-beat">
+      <div class="gen-label"><b>Co-speech gesture</b><span>GestureLSM, flow matching, on BEAT2</span></div>
+      <div class="stage">
+        <div>
+          <div class="chips" id="beat-chips"><span class="muted" style="margin-right:4px">Test recording</span></div>
+          <div class="player" id="beat-player"></div>
+          <p class="hint">Drag the gold handle to compare. Sound plays from TMR's side; both halves share the same speech.</p>
+        </div>
+        <div class="side">
+          <h3>Speaker 2, eight speakers later</h3>
+          <p class="note">Speaker 2 was the first speaker GestureLSM learned. In recording 3, generated after all nine sessions, fine-tuning stands with its arms at its sides for most of the speech, while TMR keeps gesturing with both hands. All eight recordings are the ones rated in our speech user study.</p>
+          <div class="big">FGD on Speaker 2 after the last session<b><span class="muted">1.900</span> → <span class="gold">0.601</span></b></div>
+          <div class="big">Mean rating for gesture–speech timing (1–5)<b><span class="muted">2.49</span> → <span class="gold">4.21</span></b>25 participants, every one rating TMR higher on all three criteria</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel" data-panel="mospa" id="show-mospa">
+      <div class="gen-label"><b>Reaction to spatial audio</b><span>MOSPA, diffusion, on SAM</span></div>
+      <div class="stage">
+        <div>
+          <div class="player light" id="mospa-player"></div>
+          <p class="hint">Both videos play in sync. 8 s of spatial audio, with sound.</p>
+        </div>
+        <div class="side">
+          <h3>Reacting to a sound it learned before</h3>
+          <p class="note">A test clip from the Sensitive genre, which MOSPA learned in Session 1, generated after Session 2. TMR never reads the genre label MOSPA uses: the timing of the audio alone decides what it keeps.</p>
+          <div class="big">Average forgetting, F<sub>avg</sub> (FID)<b><span class="muted">64.2</span> → <span class="gold">16.2</span></b>75% less than fine-tuning, 25% less than the best baseline</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel" data-panel="a2p" id="show-a2p">
+      <div class="gen-label"><b>Two-person conversation</b><span>Audio2Photoreal, diffusion transformer</span></div>
+      <div class="stage">
+        <div>
+          <div class="chips" id="a2p-chips"><span class="muted" style="margin-right:4px">Test chunk</span></div>
+          <div class="player light" id="a2p-player"></div>
+          <p class="hint">Both videos play in sync from one control.</p>
+        </div>
+        <div class="side">
+          <h3>A conversation partner it met first</h3>
+          <p class="note">Body motion for participant PXB184, the first one learned, generated from test conversation audio after Session 3.</p>
+          <div class="big">Average forgetting, F<sub>avg</sub> (FD<sub>g</sub>)<b><span class="muted">1.045</span> → <span class="gold">0.042</span></b>25× less than fine-tuning, 3.5× less than the best baseline</div>
+          <div class="big">Error on the newest participant (FD<sub>g</sub>)<b><span class="muted">3.313</span> → <span class="gold">2.972</span></b>TMR learns every new participant better than fine-tuning</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel" data-panel="disco" id="show-disco">
+      <div class="gen-label"><b>Music-to-dance</b><span>DiscoForcing, causal latent diffusion forcing, on AIST++</span></div>
+      <div class="stage">
+        <div>
+          <div class="chips" id="disco-chips"><span class="muted" style="margin-right:4px">Genre</span></div>
+          <div class="player light" id="disco-player"></div>
+          <p class="hint">Both videos play in sync, with music.</p>
+        </div>
+        <div class="side">
+          <h3>Still dancing the old genres</h3>
+          <p class="note">Unseen test music of Lock (Session 0), House (Session 1) and Krump (Session 3), generated after Session 4. A forgetting dance generator still dances, just in the genres it learned last.</p>
+          <div class="big">StyleRetention of Lock after one fine-tuning session<b><span class="muted">0.237 → 0.016</span></b></div>
+          <div class="big">Blind preference, earlier genres<b><span class="gold">97.5%</span></b>of 160 style choices prefer TMR (20 participants)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="method">
+  <div class="wrap">
+    <div class="prose">
+      <h2>Remember how the sound unfolds</h2>
+      <p class="lede">Which past clips should a generator replay? Loss- and gradient-based rules have no notion of time, and for diffusion and flow matching they change with the sampled noise. Herding matches one pooled vector per clip, so the loudest feature directions decide. TMR asks a different question: does the buffer reproduce, on average, every way the audio evolves over a clip?</p>
+    </div>
+
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h3>Audio trajectories</h3><p>Run the generator's own audio encoder over each past clip: a <span class="num">T × D</span> trajectory of features over frames.</p></div>
+      <div class="step new"><div class="n">2</div><h3>Temporal operator</h3><p>Take the covariance across <em>frames</em>, not channels: a small <span class="num">T × T</span> matrix, well estimated from millions of channel trajectories.</p><span class="newtag">New: the time axis</span></div>
+      <div class="step new"><div class="n">3</div><h3>Whitened modes</h3><p>Keep the temporal modes that stand out (Schwarz criterion), and measure each in units of its own standard deviation.</p><span class="newtag">New: every mode in its own units</span></div>
+      <div class="step new"><div class="n">4</div><h3>Select clips</h3><p>Greedily pick weighted clips whose mean matches the past mean in these coordinates, with a per-session quota.</p><span class="newtag">New: a minimax-optimal target</span></div>
+      <div class="step"><div class="n">5</div><h3>Replay</h3><p>Train on the new session plus the weighted buffer. The generator itself is unchanged.</p></div>
+    </div>
+
+    <div class="eq">$$C_k=\frac{1}{ND}\sum_{i\in\mathcal D_{&lt;k}}\tilde\phi_i\,\tilde\phi_i^{\top}\in\mathbb R^{T\times T},\qquad \gamma_i=\hat\Lambda_k^{-1/2}\,\hat U_k^{\top}\phi_i$$<div class="cap">The temporal operator and the whitened modal coordinates of clip <i>i</i>. For GestureLSM, <span class="num">T = 32</span> frames against <span class="num">D = 768</span> channels.</div></div>
+    <details class="math">
+      <summary>Show the selection objective and the theory</summary>
+      <div class="two">
+        <div>
+        <div class="eq">$$(\mathcal B,w^\star)=\arg\min_{\mathcal B,\,w}\Big\|\tfrac1N\sum_{i}\gamma_i-\sum_{i\in\mathcal B}w_i\gamma_i\Big\|_F$$<div class="cap">Selection, solved by orthogonal matching pursuit with simplex weights.</div></div>
+        <div class="eq">$$F(\theta^{\mathcal B}_k)-F(\theta^{\rm full}_k)\le\eta\lambda_{\rm rep}\,\|\bar g_{&lt;k}\|_2\,\delta(\mathcal B,w)+C\eta^2$$<div class="cap">Proposition 1. Over one update and to first order, a buffer costs extra forgetting only through the gap δ between its weighted mean gradient and the past's.</div></div>
+        </div>
+        <div>
+        <div class="eq">$$\delta(\mathcal B,w)\le S(J)\,\varepsilon^{\rm modal}_{\mathcal B}+\|J\|\,\omega_k(w)+\rho(\mathcal B,w)$$<div class="cap">Theorem 1. The gap splits into what TMR matches, what lies in discarded modes, and what no audio-only rule can see. The first term is tight, so whitened matching is minimax optimal when the generator's sensitivity is unknown but bounded per standard deviation.</div></div>
+        </div>
+      </div>
+    </details>
+    <div class="prose">
+      <p>The whitening is what sets TMR apart. Without it, a few high-variance modes dominate and a weak mode, which may carry the timing of a syllable or a beat, is matched only by chance. With it, every retained mode counts equally. Nor is TMR PCA in disguise: the covariance is across frames, eigenvectors serve as coordinates rather than a ranking of clips, and eigenvalues enter only as units. The greedy solver also comes with a rate: every clip added brings the buffer's average closer to the past's, with the matched term at most <span class="num">2·diam/√(b+2)</span> after <i>b</i> clips.</p>
+    </div>
+  </div>
+</section>
+
+<section id="lab">
+  <div class="wrap">
+    <div class="prose">
+      <h2>Run the selection rule yourself</h2>
+      <p>Below, TMR runs live in your browser on a synthetic past pool of 400 clips. Most of the variance comes from slow, loud patterns. A few clips also hold a faint, sharply timed onset or a faint beat, like the cue of a stressed syllable. Change the budget and watch which rules keep those quiet patterns.</p>
+    </div>
+    <div class="lab">
+      <div class="lab-ctrl">
+        <div class="seg" role="group" aria-label="Selection rule shown in the scatter" id="lab-method">
+          <button aria-pressed="true" data-m="tmr">TMR</button>
+          <button aria-pressed="false" data-m="nowhite">No whitening</button>
+          <button aria-pressed="false" data-m="raw">Raw-feature OMP</button>
+          <button aria-pressed="false" data-m="rand">Random (ER)</button>
+        </div>
+        <label>Buffer size <input type="range" id="lab-b" min="0" max="10" step="1" value="3" aria-label="Buffer size"> <b class="num" id="lab-bv" style="color:#fff">12</b> clips</label>
+        <button class="rbtn" id="lab-new">New random pool</button>
+      </div>
+      <div class="lab-grid">
+        <div class="panel-d">
+          <h4>Temporal modes of the past pool</h4>
+          <div class="s" id="lab-modes-s">Eigenvectors of the T × T operator. Gold: kept by the Schwarz criterion.</div>
+          <canvas id="cv-modes" height="300" aria-label="Plot of temporal modes"></canvas>
+        </div>
+        <div class="panel-d">
+          <h4>Whitened coordinates</h4>
+          <div class="s">x: mode 1 · y: mode <span class="ymodes" id="lab-ym"></span><br>Grey: pool. Rings: buffer, sized by weight.</div>
+          <canvas id="cv-scatter" height="300" aria-label="Scatter of clips in whitened modal coordinates"></canvas>
+        </div>
+        <div class="panel-d">
+          <h4>Mismatch as the buffer grows</h4>
+          <div class="s">How far each buffer's mean is from the pool's mean across all kept modes, each in its own units. Lower is better; the ring marks the current size.</div>
+          <canvas id="cv-bars" height="300" aria-label="Bar chart of per-mode mismatch for each rule"></canvas>
+        </div>
+      </div>
+      <div class="stats" id="lab-stats"></div>
+      <p class="note" style="margin:16px 0 0">Synthetic trajectories (T = 24 frames, D = 6 channels), for illustration. All four rules use the same budget, and the three greedy rules use the same solver, as in the paper's ablation.</p>
+    </div>
+  </div>
+</section>
+
+<section id="results">
+  <div class="wrap">
+    <div class="prose">
+      <h2>Results across six generators</h2>
+      <p>Each generator learns 3 to 9 sessions, replaying 10% of every past session. All methods share the starting checkpoint, pool, budget and schedule; they differ only in which clips they replay or how they constrain the update.</p>
+    </div>
+    <div class="wrapx">
+    <table class="gen-table">
+      <thead><tr><th>Generator</th><th>Family</th><th>Task and data</th><th style="text-align:right">Best compared baseline</th><th style="text-align:right">TMR</th></tr></thead>
+      <tbody>
+        <tr><td><b>GestureLSM</b></td><td>Flow matching</td><td>Co-speech gesture, first 5 of 9 BEAT2 speakers<span class="m">F<sub>avg</sub> in FGD, lower is better</span></td><td class="r">0.369 <span class="muted">MIR</span></td><td class="r tm-cell">0.185</td></tr>
+        <tr><td><b>MOSPA</b></td><td>Diffusion</td><td>Reaction to spatial audio, 3 SAM genres<span class="m">F<sub>avg</sub> in FID, lower is better</span></td><td class="r">21.574 <span class="muted">GCR</span></td><td class="r tm-cell">16.166</td></tr>
+        <tr><td><b>TalkSHOW</b></td><td>Autoregressive VQ-VAE</td><td>Co-speech motion, 3 speakers<span class="m">F<sub>avg</sub> in FGD, lower is better</span></td><td class="r">0.254 <span class="muted">CSReL</span></td><td class="r tm-cell">0.222<sup>†</sup></td></tr>
+        <tr><td><b>Audio2Photoreal</b></td><td>Diffusion transformer</td><td>Two-person conversation, 4 participants<span class="m">F<sub>avg</sub> in FD<sub>g</sub>, lower is better</span></td><td class="r">0.149 <span class="muted">CSReL</span></td><td class="r tm-cell">0.042</td></tr>
+        <tr><td><b>DiscoForcing</b></td><td>Causal latent diffusion forcing</td><td>Music-to-dance, 5 two-genre AIST++ sessions<span class="m">mean StyleRetention on earlier genres, higher is better</span></td><td class="r">0.115 <span class="muted">GCR</span></td><td class="r tm-cell">0.163</td></tr>
+        <tr><td><b>UniMuMo</b></td><td>Autoregressive LM, 849M</td><td>Music-to-dance, 3 FineDance genre families<span class="m">mean StyleRetention on earlier genres, higher is better</span></td><td class="r">0.282 <span class="muted">MIR</span></td><td class="r tm-cell">0.304</td></tr>
+      </tbody>
+    </table>
+    </div>
+    <p class="note" style="margin-top:10px">† TMR with subspace pursuit as its solver. TMR also has the lowest final error on all four generators scored by Fréchet distance.</p>
+    <div class="chartbox hero-chart">
+        <h3>Nine sessions, no drift</h3>
+        <p class="s">FGD of the first speaker over all nine sessions. TMR beats fine-tuning on every earlier speaker at all 36 checkpoints; fine-tuning's best checkpoint is 1.84× worse than TMR's worst.</p>
+        <div id="ch-nine"></div>
+      </div>
+    <div class="grid2">
+      <div class="chartbox">
+        <h3>The first speaker, session by session</h3>
+        <p class="s">FGD on BEAT2 Speaker 2 after each of the first five sessions, for TMR, fine-tuning and all twelve baselines. Click a name to highlight it.</p>
+        <div id="ch-race"></div>
+        <div class="legend" id="race-legend"></div>
+      </div>
+      <div class="chartbox">
+        <h3>Forgetting against all twelve baselines</h3>
+        <p class="s">Average forgetting F<sub>avg</sub> on BEAT2 over five sessions. TMR also has the lowest adaptation error of any continual-learning method.</p>
+        <div id="ch-fav"></div>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="chartbox">
+        <h3>Every part matters</h3>
+        <p class="s">Rise in Speaker 2's FGD after Session 1, removing one idea at a time with the same solver and budget. Dropping only the whitening hurts more than using random directions.</p>
+        <div id="ch-abl"></div>
+      </div>
+      <div class="chartbox">
+        <h3>People see it too</h3>
+        <p class="s">Speech user study: 25 participants rated eight Speaker 2 recordings on a five-point scale. Bars show means with 95% bootstrap intervals.</p>
+        <div id="ch-user"></div>
+      </div>
+    </div>
+    <div class="chartbox">
+      <h3>Keeping dance style</h3>
+      <p class="s">StyleRetention (SR, higher is better) reads the genre of generated dance. House, learned in Session 1, keeps an SR of 0.351 with TMR three sessions later, twice the best baseline.</p>
+      <div class="grid2" style="margin-top:6px">
+        <div><h3 style="font-size:17px">DiscoForcing on AIST++</h3><p class="s" style="margin-bottom:6px">Mean SR of earlier genres after each session. TMR keeps the most style after every session, and its lead nearly triples.</p><div id="ch-disco"></div></div>
+        <div><h3 style="font-size:17px">UniMuMo on FineDance</h3><p class="s" style="margin-bottom:6px">UniMuMo is fine-tuned from its 849M-parameter release; bars show the mean SR of earlier genres over all sessions. With TMR, Street holds at 0.403 to the end, while a single fine-tuning session on Folk drops it from 0.725 to 0.015.</p><div id="ch-uni"></div></div>
+      </div>
+    </div>
+    <div class="chartbox wide-facts">
+        <h3>Less memory, wider coverage, little cost</h3>
+        <div class="facts" style="margin-top:8px">
+          <div><b class="num">15% <span class="muted">vs 20%</span></b>budget that keeps every earlier BEAT2 and TalkSHOW speaker at joint-training FGD; every baseline needs 20% for at least one</div>
+          <div><b class="num">0.481 <span class="muted">vs 0.406 / 0.302</span></b>share of Speaker 2's pool cells covered by the buffer, against MIR and random replay; TMR reaches the sparse rim without optimizing for it</div>
+          <div><b class="num">1 min 46 s</b>to build the buffer, half the 3 min 31 s that GCR needs and a sliver of the 9.5 hours each session trains</div>
+        </div>
+      </div>
+
+  </div>
+</section>
+
+<section id="cite">
+  <div class="wrap">
+    <div class="prose">
+      <h2>Cite</h2>
+      <p>Full citation details are coming soon.</p>
+    </div>
+    <pre class="bib"><button class="copy" id="copy">Copy</button><code id="bibtex">@misc{tmr2027,
+  title  = {Learn New Sounds, Keep Old Moves: Temporal-Modal
+            Replay for Continual 3D Motion Generation},
+  author = {Anonymous},
+  year   = {2027}
+}</code></pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">This page uses no analytics or tracking. Videos are generated by the models described in the paper; the data sets and the original generators belong to their respective authors.</div>
+</footer>
+
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/auto-render.min.js"></script>
+<script>
+"use strict";
+const reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SVGNS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e}
+function h(tag, attrs, parent){const e=document.createElement(tag);for(const k in (attrs||{})){if(k==="text")e.textContent=attrs[k];else e.setAttribute(k,attrs[k])}if(parent)parent.appendChild(e);return e}
+const tip=document.getElementById("tip");
+function showTip(html,x,y){tip.innerHTML=html;tip.classList.add("on");const r=tip.getBoundingClientRect();let L=x+14,T=y+14;if(L+r.width>innerWidth-8)L=x-r.width-14;if(T+r.height>innerHeight-8)T=y-r.height-14;tip.style.left=L+"px";tip.style.top=T+"px"}
+function hideTip(){tip.classList.remove("on")}
+
+/* nav border */
+const nav=document.getElementById("nav");
+addEventListener("scroll",()=>nav.classList.toggle("scrolled",scrollY>10),{passive:true});
+
+/* ---------------- Hero: the weave of audio trajectories ---------------- */
+(function(){
+  const cv=document.getElementById("weave"),hero=document.getElementById("top"),ctx=cv.getContext("2d");
+  const hudK=document.getElementById("hud-k"),trk=document.getElementById("hud-trk");
+  const SESS=9;for(let s=1;s<SESS;s++)trk.appendChild(document.createElement("i"));
+  let W=0,H=0,dpr=1;
+  const small=matchMedia("(max-width:700px)").matches;
+  const PER=small?12:20, N=PER*SESS, P=small?120:200, KEEP=2;
+  const r=rng(2027);
+  // temporal basis on u in [0,1]: three loud, slow modes and two quiet, sharply timed ones
+  const onsetU=[0.27,0.64];
+  const th=[];
+  for(let i=0;i<N;i++){
+    const s=Math.floor(i/PER);
+    const onset=r()<0.2, beat=r()<0.3;
+    th.push({s,onset,beat,
+      a:[gauss(r)*1.0,gauss(r)*0.75,gauss(r)*0.45,onset?(r()<.5?1:-1)*(0.9+0.25*gauss(r)):0,beat?0.8+0.2*gauss(r):0],
+      ph:[r()*6.28,r()*6.28,r()*6.28],om:[0.25+0.2*r(),0.3+0.25*r(),0.35+0.3*r()],ou:onsetU[r()<.5?0:1]+0.015*gauss(r),
+      gold:false,w:0});
+  }
+  // TMR-style buffer per session: OMP on whitened coefficients (each coefficient in its own units)
+  const sd=[0,1,2,3,4].map(k=>{let m=0,v=0;th.forEach(t=>m+=t.a[k]/N);th.forEach(t=>v+=(t.a[k]-m)**2/N);return Math.sqrt(v)+1e-6});
+  for(let s=0;s<SESS;s++){
+    const idx=th.map((t,i)=>i).filter(i=>th[i].s===s);
+    const Z=idx.map(i=>th[i].a.map((v,k)=>v/sd[k]).concat([th[i].onset?th[i].ou*4:0]));
+    const sel=omp(Z,KEEP);sel.S.forEach((j,q)=>{th[idx[j]].gold=true;th[idx[j]].w=sel.w[q]});
+  }
+  const pts=new Float32Array(P);
+  function resize(){dpr=Math.min(devicePixelRatio||1,2);W=hero.clientWidth;H=hero.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+  resize();addEventListener("resize",()=>{resize();if(reduceMotion)frame(performance.now())});
+  let lensX=W*0.68,lensT=lensX,lastMove=-1e9;
+  hero.addEventListener("pointermove",e=>{const b=hero.getBoundingClientRect();lensT=e.clientX-b.left;lastMove=performance.now()});
+  const CYCLE=2600; // ms per session
+  let t0=performance.now();
+  function yAt(t,u,time,g){
+    const A=H*(small?0.11:0.15),cy=H*(small?0.30:0.40);
+    const a1=t.a[0]+0.35*Math.sin(t.om[0]*time+t.ph[0]),a2=t.a[1]+0.3*Math.sin(t.om[1]*time+t.ph[1]),a3=t.a[2]+0.3*Math.sin(t.om[2]*time+t.ph[2]);
+    const loud=a1*Math.sin(Math.PI*u)+a2*Math.cos(2*Math.PI*u)*0.8+a3*Math.sin(3*Math.PI*u+0.6)*0.6;
+    const quiet=t.a[3]*Math.exp(-((u-t.ou)**2)/(2*0.011*0.011))*0.32+t.a[4]*Math.sin(2*Math.PI*16*u-time*2.2)*0.045;
+    // whitening lens: loud patterns shrink, quiet ones grow to their own scale
+    const v=loud*(1-0.6*g)+quiet*(1+2.8*g);return cy-A*1.7*Math.tanh(v/1.7);
+  }
+  function frame(now){
+    const time=now/1000;
+    const el=reduceMotion?CYCLE*(SESS-1)+CYCLE*0.9:(now-t0)%(CYCLE*(SESS+1.2));
+    const kf=el/CYCLE, k=Math.min(SESS-1,Math.floor(kf));
+    const fadeAll=kf>SESS+0.4?Math.max(0,1-(kf-SESS-0.4)/0.8):1;
+    if(!reduceMotion&&now-lastMove>2500)lensT=W*(0.5+0.33*Math.sin(time*0.22));
+    lensX+=(lensT-lensX)*(reduceMotion?1:0.08);
+    const R=Math.max(110,W*0.11);
+    ctx.globalCompositeOperation="source-over";ctx.fillStyle="#0F0D18";ctx.fillRect(0,0,W,H);
+    // lens band
+    const lg=ctx.createLinearGradient(lensX-R*1.6,0,lensX+R*1.6,0);lg.addColorStop(0,"rgba(244,181,63,0)");lg.addColorStop(.5,"rgba(244,181,63,.08)");lg.addColorStop(1,"rgba(244,181,63,0)");
+    ctx.fillStyle=lg;ctx.fillRect(lensX-R*1.6,0,R*3.2,H);
+    ctx.font="600 12px 'Geist',sans-serif";ctx.fillStyle="rgba(243,198,81,.75)";ctx.textAlign="center";ctx.fillText("whitening lens",lensX,H*0.08+28);ctx.textAlign="left";
+    ctx.globalCompositeOperation="lighter";ctx.lineJoin="round";
+    const x0=-W*0.03,x1=W*1.03;
+    const gs=new Float32Array(P);for(let p=0;p<P;p++){const x=x0+(x1-x0)*p/(P-1);gs[p]=Math.exp(-(((x-lensX)/R)**2))}
+    const golds=[];
+    for(let i=0;i<N;i++){
+      const t=th[i];if(t.s>k)continue;
+      const age=k-t.s, intro=t.s===k?Math.min(1,(kf-k)*2.2):1;
+      if(t.gold)golds.push(t);
+      let alpha,col,lw;
+      if(age===0){alpha=0.42*intro;col="176,190,255";lw=1.2}
+      else{alpha=0.30*Math.exp(-age*0.75)+0.03;col="130,116,180";lw=1}
+      alpha*=fadeAll;if(alpha<0.01)continue;
+      ctx.strokeStyle=`rgba(${col},${alpha})`;ctx.lineWidth=lw;ctx.beginPath();
+      // draw progressively for the arriving session
+      const pmax=P;
+      for(let p=0;p<pmax;p++){const u=p/(P-1),x=x0+(x1-x0)*u,y=yAt(t,u,time,gs[p]);p?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+      ctx.stroke();
+    }
+    // buffer threads: they never fade
+    ctx.shadowColor="rgba(217,162,27,.75)";ctx.shadowBlur=small?3:7;
+    for(const t of golds){
+      const intro=t.s===k?Math.min(1,Math.max(0,(kf-k)*1.6-0.4)):1;if(intro<=0)continue;
+      ctx.strokeStyle=`rgba(243,198,81,${(0.5+0.35*t.w)*intro*fadeAll})`;ctx.lineWidth=1.1+1.8*t.w;ctx.beginPath();
+      for(let p=0;p<P;p++){const u=p/(P-1),x=x0+(x1-x0)*u,y=yAt(t,u,time,gs[p]);p?ctx.lineTo(x,y):ctx.moveTo(x,y)}
+      ctx.stroke();
+    }
+    ctx.shadowBlur=0;ctx.globalCompositeOperation="source-over";
+    hudK.textContent=`Learning session ${k} of ${SESS-1}`;
+    [...trk.children].forEach((c,j)=>{c.className=j+1<k?"on":j+1===k?"cur":""});
+    if(!reduceMotion&&visible)requestAnimationFrame(frame);
+  }
+  let visible=true;
+  new IntersectionObserver(es=>{const v=es[0].isIntersecting;if(v&&!visible&&!reduceMotion){visible=true;requestAnimationFrame(frame)}visible=v}).observe(hero);
+  requestAnimationFrame(frame);
+})();
+
+/* math */
+addEventListener("load",()=>{if(window.renderMathInElement)renderMathInElement(document.body,{delimiters:[{left:"$$",right:"$$",display:true}],throwOnError:false})});
+
+/* ---------------- Forgetting heatmaps (Table 21 of the supplementary) ---------------- */
+const SPK=["2","3","11","7","1","21","4","6","9"];
+const FT=[[0.412],[1.489,2.260],[2.140,3.160,2.059],[1.874,3.241,2.964,3.508],[2.129,3.215,2.972,4.112,2.392],[1.797,3.085,3.052,4.549,3.313,4.031],[1.362,2.714,2.873,4.105,3.166,5.119,1.966],[2.301,3.313,3.199,4.520,3.941,5.291,3.469,2.867],[1.900,3.250,3.688,5.548,4.270,6.257,3.952,5.053,2.626]];
+const TM=[[0.412],[0.454,2.229],[0.488,2.483,2.078],[0.604,2.551,2.126,3.571],[0.613,2.605,2.624,3.570,2.565],[0.666,2.524,2.665,3.758,2.734,3.993],[0.600,2.312,2.613,3.443,2.690,4.551,1.969],[0.740,2.560,2.737,3.623,2.925,4.641,2.309,2.884],[0.601,2.450,2.772,3.754,2.908,5.018,2.507,3.331,2.538]];
+function delta(M,j,k){return M[k][j]-M[j][j]}
+function lerp(a,b,t){return a+(b-a)*t}
+function hex(c){return[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]}
+const STOPS=[hex("#F1EFF7"),hex("#9C7BD1"),hex("#EE4D64")];
+function heatColor(v){let t=Math.max(0,Math.min(1,v/2));let a,b,u;if(t<.5){a=STOPS[0];b=STOPS[1];u=t/.5}else{a=STOPS[1];b=STOPS[2];u=(t-.5)/.5}return`rgb(${Math.round(lerp(a[0],b[0],u))},${Math.round(lerp(a[1],b[1],u))},${Math.round(lerp(a[2],b[2],u))})`}
+const heatCells={ft:[],tmr:[]};
+function buildHeat(id,M,key){
+  const cw=44,ch=30,ox=30,oy=6,W=ox+8*cw+2,H=oy+9*ch+34;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":(key==="ft"?"Fine-tuning":"TMR")+" forgetting matrix"},document.getElementById(id));
+  for(let j=0;j<9;j++){el("text",{x:ox-8,y:oy+j*ch+ch/2+4,"text-anchor":"end"},svg).textContent=SPK[j]}
+  for(let k=1;k<9;k++){el("text",{x:ox+(k-1)*cw+cw/2,y:oy+9*ch+16,"text-anchor":"middle"},svg).textContent=k}
+  el("text",{x:ox+4*cw,y:oy+9*ch+32,"text-anchor":"middle",style:"font-size:11px;fill:#8C86A6"},svg).textContent="after training session";
+  for(let j=0;j<8;j++)for(let k=j+1;k<9;k++){
+    const v=delta(M,j,k);
+    const r=el("rect",{class:"cell",x:ox+(k-1)*cw+1.5,y:oy+j*ch+1.5,width:cw-3,height:ch-3,rx:4,fill:"#F1EFF7",tabindex:"-1"},svg);
+    r.dataset.j=j;r.dataset.k=k;r.dataset.v=v;
+    heatCells[key].push(r);
+    r.addEventListener("mouseenter",e=>hover(j,k,e));
+    r.addEventListener("mousemove",e=>hover(j,k,e));
+    r.addEventListener("mouseleave",()=>{hideTip();mark(-1,-1)});
+  }
+}
+function mark(j,k){for(const key of["ft","tmr"])for(const r of heatCells[key])r.classList.toggle("hot",+r.dataset.j===j&&+r.dataset.k===k)}
+function hover(j,k,e){
+  mark(j,k);
+  const a=delta(FT,j,k),b=delta(TM,j,k);
+  const s=`Speaker ${SPK[j]} after session ${k}: <b>+${a.toFixed(3)}</b> fine-tuning, <b style="color:#D9A21B">+${b.toFixed(3)}</b> TMR`;
+  document.getElementById("readout").innerHTML=s;
+  showTip(`Speaker ${SPK[j]}, after session ${k}<br>Fine-tuning ΔFGD +${a.toFixed(3)}<br>TMR ΔFGD +${b.toFixed(3)}`,e.clientX,e.clientY);
+}
+buildHeat("heat-ft",FT,"ft");buildHeat("heat-tmr",TM,"tmr");
+let heatTimers=[];
+function playHeat(){
+  heatTimers.forEach(clearTimeout);heatTimers=[];
+  const all=[...heatCells.ft,...heatCells.tmr];
+  if(reduceMotion){all.forEach(r=>r.setAttribute("fill",heatColor(+r.dataset.v)));return}
+  all.forEach(r=>r.setAttribute("fill","#F1EFF7"));
+  for(let k=1;k<9;k++){heatTimers.push(setTimeout(()=>{all.forEach(r=>{if(+r.dataset.k===k)r.setAttribute("fill",heatColor(+r.dataset.v))})},300+k*280))}
+}
+document.getElementById("replay").addEventListener("click",playHeat);
+playHeat();
+
+/* ---------------- Synced players ---------------- */
+const ICON_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"/></svg>';
+const ICON_PAUSE='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 4h4.5v16H6zM13.5 4H18v16h-4.5z"/></svg>';
+const ICON_SOUND='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
+const ICON_MUTE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M17 9l5 6M22 9l-5 6"/></svg>';
+const players=[];
+function fmt(t){if(!isFinite(t))t=0;const m=Math.floor(t/60),s=Math.floor(t%60);return m+":"+String(s).padStart(2,"0")}
+function mkVideo(src,poster,muted){const v=h("video",{playsinline:"",preload:"metadata",loop:"",poster:poster});v.muted=muted;v.src=src;return v}
+function controls(master,slave,host){
+  const c=h("div",{class:"ctrl"},host);
+  const pb=h("button",{"aria-label":"Play"},c);pb.innerHTML=ICON_PLAY;
+  const sb=h("input",{type:"range",min:"0",max:"1000",value:"0","aria-label":"Seek"},c);
+  const t=h("span",{class:"t"},c);t.textContent="0:00 / 0:00";
+  const mb=h("button",{"aria-label":"Mute"},c);mb.innerHTML=ICON_SOUND;
+  let seeking=false;
+  const sync=()=>{if(Math.abs(slave.currentTime-master.currentTime)>0.08)slave.currentTime=master.currentTime};
+  pb.onclick=()=>{if(master.paused){players.forEach(p=>{if(p.master!==master)p.pause()});master.play().catch(()=>{});slave.currentTime=master.currentTime;slave.play().catch(()=>{})}else{master.pause();slave.pause()}};
+  master.addEventListener("play",()=>{pb.innerHTML=ICON_PAUSE;pb.setAttribute("aria-label","Pause")});
+  master.addEventListener("pause",()=>{pb.innerHTML=ICON_PLAY;pb.setAttribute("aria-label","Play");slave.pause()});
+  master.addEventListener("timeupdate",()=>{if(!seeking&&master.duration)sb.value=Math.round(1000*master.currentTime/master.duration);t.textContent=fmt(master.currentTime)+" / "+fmt(master.duration);sync()});
+  master.addEventListener("loadedmetadata",()=>{t.textContent="0:00 / "+fmt(master.duration)});
+  master.addEventListener("seeked",sync);
+  master.addEventListener("waiting",()=>slave.pause());
+  master.addEventListener("playing",()=>{slave.currentTime=master.currentTime;slave.play().catch(()=>{})});
+  sb.addEventListener("input",()=>{seeking=true;if(master.duration){master.currentTime=sb.value/1000*master.duration;slave.currentTime=master.currentTime}});
+  sb.addEventListener("change",()=>{seeking=false});
+  mb.onclick=()=>{master.muted=!master.muted;mb.innerHTML=master.muted?ICON_MUTE:ICON_SOUND;mb.setAttribute("aria-label",master.muted?"Unmute":"Mute")};
+  const p={master,slave,pause(){master.pause();slave.pause()}};players.push(p);return p;
+}
+/* wipe comparator: fine-tuning on the left, TMR on the right; TMR carries the audio */
+function wipePlayer(host,ft,tmr,poster,aspect,maxH){
+  host.innerHTML="";players.splice(0,players.length,...players.filter(p=>document.body.contains(p.master)));
+  const box=h("div",{class:"wipe"},host);
+  box.style.aspectRatio=aspect;box.style.maxHeight=maxH+"px";const [aw,ah]=aspect.split("/").map(Number);box.style.maxWidth=(maxH*aw/ah)+"px";
+  const vt=mkVideo(tmr,poster.tmr,false);box.appendChild(vt);
+  const topw=h("div",{class:"top"},box);const vf=mkVideo(ft,poster.ft,true);topw.appendChild(vf);
+  const bar=h("div",{class:"bar"},box);const knob=h("div",{class:"knob",role:"slider",tabindex:"0","aria-label":"Comparison position","aria-valuemin":"0","aria-valuemax":"100","aria-valuenow":"50"},bar);
+  knob.innerHTML='<svg viewBox="0 0 24 24" fill="#18202E"><path d="M9 6l-6 6 6 6zM15 6l6 6-6 6z"/></svg>';
+  h("span",{class:"tag l",text:"Fine-tuning"},box);h("span",{class:"tag r",text:"TMR (ours)"},box);
+  let pos=.5;
+  const set=p=>{pos=Math.max(0,Math.min(1,p));topw.style.clipPath=`inset(0 ${100-pos*100}% 0 0)`;bar.style.left=pos*100+"%";knob.setAttribute("aria-valuenow",Math.round(pos*100))};
+  set(.5);
+  let drag=false;
+  const at=e=>{const r=box.getBoundingClientRect();set((e.clientX-r.left)/r.width)};
+  box.addEventListener("pointerdown",e=>{drag=true;box.setPointerCapture(e.pointerId);at(e)});
+  box.addEventListener("pointermove",e=>{if(drag)at(e)});
+  box.addEventListener("pointerup",()=>drag=false);box.addEventListener("pointercancel",()=>drag=false);
+  knob.addEventListener("keydown",e=>{if(e.key==="ArrowLeft"){set(pos-.05);e.preventDefault()}if(e.key==="ArrowRight"){set(pos+.05);e.preventDefault()}});
+  controls(vt,vf,host);
+}
+function duoPlayer(host,ft,tmr,poster,stack,labels){
+  host.innerHTML="";players.splice(0,players.length,...players.filter(p=>document.body.contains(p.master)));
+  const d=h("div",{class:"duo"+(stack?" stack":"")},host);
+  const vt=mkVideo(tmr,poster.tmr,false),vf=mkVideo(ft,poster.ft,true);
+  // fine-tuning left, TMR right (labels are burned into these videos)
+  const f1=h("div",{class:"lbl"},d);f1.appendChild(vf);const f2=h("div",{class:"lbl"},d);f2.appendChild(vt);
+  if(labels){h("span",{class:"vtag",text:"Fine-tuning"},f1);h("span",{class:"vtag g",text:"TMR (ours)"},f2)}
+  controls(vt,vf,host);
+}
+const V=n=>"videos/"+n+".mp4",P=n=>"posters/"+n+".jpg";
+function chipRow(id,items,onPick,def){
+  const row=document.getElementById(id);const bs=[];
+  items.forEach((it,i)=>{const b=h("button",{class:"chip","aria-pressed":String(i===def)},row);b.textContent=it.label;bs.push(b);b.onclick=()=>{bs.forEach(x=>x.setAttribute("aria-pressed","false"));b.setAttribute("aria-pressed","true");onPick(it)}});
+  onPick(items[def]);
+}
+const beatHost=document.getElementById("beat-player");
+chipRow("beat-chips",[1,2,3,4,5,6,7,8].map(i=>({label:String(i),i})),it=>wipePlayer(beatHost,V(`beat2_${it.i}_ft`),V(`beat2_${it.i}_tmr`),{ft:P(`beat2_${it.i}_ft`),tmr:P(`beat2_${it.i}_tmr`)},"480/720",560),2);
+duoPlayer(document.getElementById("mospa-player"),V("mospa_ft"),V("mospa_tmr"),{ft:P("mospa_ft"),tmr:P("mospa_tmr")},true,true);
+const a2pHost=document.getElementById("a2p-player");
+chipRow("a2p-chips",[{label:"Chunk 24",n:"24"},{label:"Chunk 53",n:"53"}],it=>duoPlayer(a2pHost,V(`a2p_${it.n}_ft`),V(`a2p_${it.n}_tmr`),{ft:P(`a2p_${it.n}_ft`),tmr:P(`a2p_${it.n}_tmr`)},false),0);
+const discoHost=document.getElementById("disco-player");
+chipRow("disco-chips",[{label:"Lock · Session 0",n:"01_lock"},{label:"House · Session 1",n:"02_house"},{label:"Krump · Session 3",n:"03_krump"}],it=>duoPlayer(discoHost,V(`disco_${it.n}_ft`),V(`disco_${it.n}_tmr`),{ft:P(`disco_${it.n}_ft`),tmr:P(`disco_${it.n}_tmr`)},true),0);
+/* tabs */
+const tabs=[...document.querySelectorAll(".tab")];
+tabs.forEach(t=>t.addEventListener("click",()=>{
+  tabs.forEach(x=>x.setAttribute("aria-selected",String(x===t)));
+  document.querySelectorAll(".tabpanel").forEach(p=>p.hidden=p.dataset.panel!==t.dataset.tab);
+  players.forEach(p=>p.pause());
+}));
+tabs.forEach((t,i)=>t.addEventListener("keydown",e=>{if(e.key==="ArrowRight"||e.key==="ArrowLeft"){const n=tabs[(i+(e.key==="ArrowRight"?1:tabs.length-1))%tabs.length];n.focus();n.click()}}));
+
+/* ---------------- Helpers for the hero's buffer selection ---------------- */
+function rng(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){let u=0;while(!u)u=r();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*r())}
+function projSimplex(v){const u=v.slice().sort((a,b)=>b-a);let css=0,rho=0,th=0;for(let i=0;i<u.length;i++){css+=u[i];const t=(css-1)/(i+1);if(u[i]-t>0){rho=i;th=t}}return v.map(x=>Math.max(x-th,0))}
+function dot(a,b){let s=0;for(let i=0;i<a.length;i++)s+=a[i]*b[i];return s}
+function omp(Z,b){
+  const N=Z.length,n=Z[0].length,y=new Float64Array(n);for(const z of Z)for(let k=0;k<n;k++)y[k]+=z[k]/N;
+  let start=0,bd=Infinity;for(let i=0;i<N;i++){let s=0;for(let k=0;k<n;k++)s+=(Z[i][k]-y[k])**2;if(s<bd){bd=s;start=i}}
+  const S=[start];let w=[1];const inS=new Uint8Array(N);inS[start]=1;
+  const mix=()=>{const m=new Float64Array(n);S.forEach((i,j)=>{for(let k=0;k<n;k++)m[k]+=w[j]*Z[i][k]});return m};
+  while(S.length<b){
+    const zb=mix(),r=y.map((v,k)=>v-zb[k]);
+    let bi=-1,bs=1e-12;for(let i=0;i<N;i++){if(inS[i])continue;let s=0;for(let k=0;k<n;k++)s+=(Z[i][k]-zb[k])*r[k];if(s>bs){bs=s;bi=i}}
+    if(bi<0)break;
+    S.push(bi);inS[bi]=1;w=w.map(x=>x*0.9);w.push(0.1);
+    // refit weights on the simplex: projected gradient on ||y - Zᵀw||²
+    const m=S.length,G=Array.from({length:m},(_,a)=>Array.from({length:m},(_,c)=>dot(Z[S[a]],Z[S[c]]))),hv=S.map(i=>dot(Z[i],y));
+    let L=0;for(let a=0;a<m;a++){let rs=0;for(let c=0;c<m;c++)rs+=Math.abs(G[a][c]);L=Math.max(L,rs)}
+    const step=1/(2*L+1e-9);
+    for(let it=0;it<250;it++){const g=w.map((_,a)=>{let s=-hv[a];for(let c=0;c<m;c++)s+=G[a][c]*w[c];return 2*s});w=projSimplex(w.map((x,a)=>x-step*g[a]))}
+  }
+  return{S,w};
+}
+
+/* ---------------- Live TMR playground ---------------- */
+const LAB={T:24,D:6,N:400,seed:7};
+const BUDGETS=[6,8,10,12,15,20,25,30,40,50,60];
+const SEEDS=[];{let x=7;for(let i=0;i<120;i++){SEEDS.push(x);x=(x*48271+11)%2147483647}}
+function ompPath(Z,bmax){ // greedy path; the snapshot at b equals omp(Z,b)
+  const N=Z.length,n=Z[0].length,y=new Float64Array(n);for(const z of Z)for(let k=0;k<n;k++)y[k]+=z[k]/N;
+  let start=0,bd=Infinity;for(let i=0;i<N;i++){let s=0;for(let k=0;k<n;k++)s+=(Z[i][k]-y[k])**2;if(s<bd){bd=s;start=i}}
+  const S=[start];let w=[1];const inS=new Uint8Array(N);inS[start]=1;const snaps=[null,{S:S.slice(),w:w.slice()}];
+  const mix=()=>{const m=new Float64Array(n);S.forEach((i,j)=>{for(let k=0;k<n;k++)m[k]+=w[j]*Z[i][k]});return m};
+  while(S.length<bmax){
+    const zb=mix(),r=y.map((v,k)=>v-zb[k]);
+    let bi=-1,bs=1e-12;for(let i=0;i<N;i++){if(inS[i])continue;let s=0;for(let k=0;k<n;k++)s+=(Z[i][k]-zb[k])*r[k];if(s>bs){bs=s;bi=i}}
+    if(bi<0)break;
+    S.push(bi);inS[bi]=1;w=w.map(x=>x*0.9);w.push(0.1);
+    const m=S.length,G=Array.from({length:m},(_,a)=>Array.from({length:m},(_,c)=>dot(Z[S[a]],Z[S[c]]))),hv=S.map(i=>dot(Z[i],y));
+    let L=0;for(let a=0;a<m;a++){let rs=0;for(let c=0;c<m;c++)rs+=Math.abs(G[a][c]);L=Math.max(L,rs)}
+    const step=1/(2*L+1e-9);
+    for(let it=0;it<250;it++){const g=w.map((_,a)=>{let s=-hv[a];for(let c=0;c<m;c++)s+=G[a][c]*w[c];return 2*s});w=projSimplex(w.map((x,a)=>x-step*g[a]))}
+    snaps.push({S:S.slice(),w:w.slice()});
+  }
+  while(snaps.length<=bmax)snaps.push(snaps[snaps.length-1]);
+  return snaps;
+}
+function jacobi(A,n){ // symmetric eigendecomposition
+  const a=A.map(r=>r.slice()),V=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0));
+  for(let sweep=0;sweep<60;sweep++){
+    let off=0;for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)off+=a[i][j]*a[i][j];
+    if(off<1e-20)break;
+    for(let p=0;p<n;p++)for(let q=p+1;q<n;q++){
+      if(Math.abs(a[p][q])<1e-14)continue;
+      const th=(a[q][q]-a[p][p])/(2*a[p][q]);const t=Math.sign(th||1)/(Math.abs(th)+Math.sqrt(th*th+1));const c=1/Math.sqrt(t*t+1),s=t*c;
+      for(let k=0;k<n;k++){const akp=a[k][p],akq=a[k][q];a[k][p]=c*akp-s*akq;a[k][q]=s*akp+c*akq}
+      for(let k=0;k<n;k++){const apk=a[p][k],aqk=a[q][k];a[p][k]=c*apk-s*aqk;a[q][k]=s*apk+c*aqk}
+      for(let k=0;k<n;k++){const vkp=V[k][p],vkq=V[k][q];V[k][p]=c*vkp-s*vkq;V[k][q]=s*vkp+c*vkq}
+    }
+  }
+  const idx=[...Array(n).keys()].sort((i,j)=>a[j][j]-a[i][i]);
+  return{vals:idx.map(i=>Math.max(a[i][i],1e-12)),vecs:idx.map(i=>V.map(r=>r[i]))};
+}
+let lab=null;
+function genPool(seed){
+  const {T,D,N}=LAB,r=rng(seed);
+  const tt=[...Array(T).keys()];
+  const b1=tt.map(t=>2*t/(T-1)-1), b2=tt.map(t=>Math.sin(Math.PI*t/(T-1))), b3=tt.map(t=>Math.cos(2*Math.PI*t/(T-1)));
+  const onsetAt=7, b4=tt.map(t=>Math.exp(-((t-onsetAt)**2)/(2*0.7*0.7))), b5=tt.map(t=>t%4===0?1:0);
+  const phi=[],tag=[];
+  for(let i=0;i<N;i++){
+    const onset=r()<0.12, beat=r()<0.22;
+    const m=[];for(let t=0;t<T;t++)m.push(new Float64Array(D));
+    const sh=gauss(r)*0.6; // clip-level loudness shared across channels
+    for(let d=0;d<D;d++){
+      const a1=gauss(r)*2.6+sh, a2=gauss(r)*1.7+0.5*sh, a3=gauss(r)*1.0;
+      const a4=onset?1.5+0.3*gauss(r):0.05*gauss(r), a5=beat?0.8+0.2*gauss(r):0.05*gauss(r);
+      for(let t=0;t<T;t++)m[t][d]=a1*b1[t]+a2*b2[t]+a3*b3[t]+a4*b4[t]+a5*b5[t]+0.22*gauss(r);
+    }
+    phi.push(m);tag.push({onset,beat});
+  }
+  // mean and temporal operator
+  const mean=[];for(let t=0;t<T;t++){const row=new Float64Array(D);for(let i=0;i<N;i++)for(let d=0;d<D;d++)row[d]+=phi[i][t][d]/N;mean.push(row)}
+  const C=Array.from({length:T},()=>new Array(T).fill(0));
+  for(let i=0;i<N;i++)for(let s=0;s<T;s++)for(let t=s;t<T;t++){let acc=0;for(let d=0;d<D;d++)acc+=(phi[i][s][d]-mean[s][d])*(phi[i][t][d]-mean[t][d]);C[s][t]+=acc}
+  for(let s=0;s<T;s++)for(let t=s;t<T;t++){C[s][t]/=N*D;C[t][s]=C[s][t]}
+  const eg=jacobi(C,T);
+  // Schwarz criterion (Eq. 9) for the number of modes
+  const Neff=N*D;let best=Infinity,M=1;
+  for(let m=1;m<=T-1;m++){let sl=0;for(let q=0;q<m;q++)sl+=Math.log(eg.vals[q]);let res=0;for(let q=m;q<T;q++)res+=eg.vals[q];res/=(T-m);const dM=T*m-m*(m-1)/2+1;const bic=Neff*(sl+(T-m)*Math.log(res))+dM*Math.log(Neff);if(bic<best){best=bic;M=m}}
+  M=Math.min(M,8);
+  // coefficients: Uᵀφ_i (M×D)
+  const coef=phi.map(m=>{const c=[];for(let q=0;q<M;q++){const row=new Float64Array(D);for(let t=0;t<T;t++){const u=eg.vecs[q][t];for(let d=0;d<D;d++)row[d]+=u*m[t][d]}c.push(row)}return c});
+  const onsetMode=[...Array(M).keys()].sort((x,y)=>Math.abs(dot(eg.vecs[y],b4))-Math.abs(dot(eg.vecs[x],b4)))[0];
+  return{phi,tag,mean,eg,M,coef,onsetMode,ymode:onsetMode===0?1:onsetMode};
+}
+function features(P,kind){
+  const {M,eg,coef,phi}=P,{T,D}=LAB;
+  if(kind==="tmr")return coef.map(c=>{const z=[];for(let q=0;q<M;q++){const s=1/Math.sqrt(eg.vals[q]);for(let d=0;d<D;d++)z.push(c[q][d]*s)}return z});
+  if(kind==="nowhite")return coef.map(c=>{const z=[];for(let q=0;q<M;q++)for(let d=0;d<D;d++)z.push(c[q][d]);return z});
+  return phi.map(m=>{const z=[];for(let t=0;t<T;t++)for(let d=0;d<D;d++)z.push(m[t][d]);return z});
+}
+function randomSel(N,b,seed){const r=rng(seed*31+b),idx=[...Array(N).keys()];for(let i=N-1;i>0;i--){const j=Math.floor(r()*(i+1));[idx[i],idx[j]]=[idx[j],idx[i]]}const S=idx.slice(0,b);return{S,w:S.map(()=>1/b)}}
+function mismatch(P,sel){ // per-mode RMS mismatch over channels, in standard deviations (Eq. 12)
+  const {M,eg,coef}=P,{D,N}=LAB;const out=[];
+  for(let q=0;q<M;q++){let ss=0;for(let d=0;d<D;d++){let mp=0;for(let i=0;i<N;i++)mp+=coef[i][q][d]/N;let mb=0;sel.S.forEach((i,j)=>mb+=sel.w[j]*coef[i][q][d]);ss+=(mp-mb)**2}out.push(Math.sqrt(ss/(D*eg.vals[q])))}
+  const eps=Math.sqrt(out.reduce((a,v)=>a+v*v*D,0));
+  return{per:out,eps};
+}
+const METH=[{k:"rand",name:"Random (ER)",col:"#6E6890"},{k:"raw",name:"Raw-feature OMP",col:"#8F9BB3"},{k:"nowhite",name:"No whitening",col:"#C9D1DE"},{k:"tmr",name:"TMR",col:"#F4B53F"}];
+let labState={method:"tmr",bi:3,b:12,k:0,seed:SEEDS[0]};
+function runLab(){
+  if(!lab||lab.seed!==labState.seed){
+    lab=genPool(labState.seed);lab.seed=labState.seed;
+    const Z={tmr:features(lab,"tmr"),nowhite:features(lab,"nowhite"),raw:features(lab,"raw")};
+    lab.path={tmr:ompPath(Z.tmr,60),nowhite:ompPath(Z.nowhite,60),raw:ompPath(Z.raw,60)};
+    lab.curve={};for(const m of METH)lab.curve[m.k]=BUDGETS.map(b=>mismatch(lab,m.k==="rand"?randomSel(LAB.N,b,labState.seed):lab.path[m.k][b]).eps);
+    buildYModes();
+  }
+  const b=labState.b;lab.sel={};lab.mis={};
+  for(const m of METH){lab.sel[m.k]=m.k==="rand"?randomSel(LAB.N,b,labState.seed):lab.path[m.k][b];lab.mis[m.k]=mismatch(lab,lab.sel[m.k])}
+  drawLab();
+}
+function buildYModes(){const box=document.getElementById("lab-ym");box.innerHTML="";for(let q=1;q<lab.M;q++){const bt=h("button",{"aria-pressed":String(q===lab.ymode)},box);bt.textContent=q+1;bt.onclick=()=>{lab.ymode=q;[...box.children].forEach(c=>c.setAttribute("aria-pressed",String(c===bt)));drawLab()}}}
+function setupCanvas(cv){const dpr=Math.min(devicePixelRatio||1,2),w=cv.clientWidth,hh=cv.clientHeight||300;cv.width=w*dpr;cv.height=hh*dpr;const c=cv.getContext("2d");c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,hh);return{c,w,h:hh}}
+function drawLab(){
+  const P=lab,{T}=LAB;
+  // modes
+  {const {c,w,h:H}=setupCanvas(document.getElementById("cv-modes"));const pad=14,top=12,plotH=H*0.62;
+    c.strokeStyle="#29243F";c.lineWidth=1;c.beginPath();c.moveTo(pad,top+plotH/2);c.lineTo(w-pad,top+plotH/2);c.stroke();
+    for(let q=P.M-1;q>=0;q--){const kept=true;const v=P.eg.vecs[q];c.strokeStyle=kept?(q===P.ymode?"#F3C651":"rgba(244,181,63,"+(0.95-q*0.08)+")"):"rgba(124,134,152,.45)";c.lineWidth=kept?(q===P.ymode?2.6:1.8):1;c.beginPath();for(let t=0;t<T;t++){const x=pad+t*(w-2*pad)/(T-1),y=top+plotH/2-v[t]*plotH*0.55;t?c.lineTo(x,y):c.moveTo(x,y)}c.stroke()}
+    // spectrum
+    const sy=top+plotH+18,sh=H-sy-18,bw=(w-2*pad)/T;const lmax=Math.log10(P.eg.vals[0]),lmin=Math.log10(P.eg.vals[T-1]);
+    for(let q=0;q<T;q++){const v=(Math.log10(P.eg.vals[q])-lmin)/(lmax-lmin+1e-9);const bh=Math.max(2,v*sh);c.fillStyle=q<P.M?"#F4B53F":"#3A3454";c.fillRect(pad+q*bw+1,sy+sh-bh,bw-2,bh)}
+    c.fillStyle="#99A3B5";c.font="12px 'Geist',sans-serif";c.fillText("frames →",w-pad-56,top+plotH+4);c.fillText("spectrum λ (log)",pad,H-4);
+    document.getElementById("lab-modes-s").textContent=`Eigenvectors of the ${T} × ${T} operator. Gold: the ${P.M} modes kept by the Schwarz criterion; mode ${P.ymode+1} is highlighted.`;
+  }
+  // scatter
+  {const {c,w,h:H}=setupCanvas(document.getElementById("cv-scatter"));const pad=18;const qx=0,qy=P.ymode;
+    const pts=P.coef.map(cc=>{let x=0,y=0;for(let d=0;d<LAB.D;d++){x+=cc[qx][d];y+=cc[qy][d]}return[x/LAB.D/Math.sqrt(P.eg.vals[qx]),y/LAB.D/Math.sqrt(P.eg.vals[qy])]});
+    let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;pts.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
+    const sx=x=>pad+(x-x0)/(x1-x0)*(w-2*pad),sy=y=>H-pad-(y-y0)/(y1-y0)*(H-2*pad);
+    pts.forEach(([x,y],i)=>{c.fillStyle=P.tag[i].onset?"rgba(150,200,210,.75)":"rgba(160,170,190,.35)";c.beginPath();c.arc(sx(x),sy(y),2.3,0,7);c.fill()});
+    const sel=P.sel[labState.method],col=labState.method==="tmr"?"#F3C651":"#FFFFFF";const wmax=Math.max(...sel.w);
+    let bx=0,by=0;sel.S.forEach((i,j)=>{bx+=sel.w[j]*pts[i][0];by+=sel.w[j]*pts[i][1];c.strokeStyle=col;c.lineWidth=1.8;c.beginPath();c.arc(sx(pts[i][0]),sy(pts[i][1]),3+9*Math.sqrt(sel.w[j]/wmax),0,7);c.stroke()});
+    let mx=0,my=0;pts.forEach(([x,y])=>{mx+=x/pts.length;my+=y/pts.length});
+    c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.moveTo(sx(mx)-7,sy(my));c.lineTo(sx(mx)+7,sy(my));c.moveTo(sx(mx),sy(my)-7);c.lineTo(sx(mx),sy(my)+7);c.stroke();
+    c.fillStyle=col;c.beginPath();c.arc(sx(bx),sy(by),5,0,7);c.fill();
+    c.fillStyle="#99A3B5";c.font="12px 'Geist',sans-serif";c.fillText("+ pool mean   ● buffer mean   teal: onset clips",pad,13);
+  }
+  // mismatch curve over buffer sizes
+  {const {c,w,h:H}=setupCanvas(document.getElementById("cv-bars"));const pad=34,bot=H-66,top=12,right=10;
+    let vmax=0;METH.forEach(m=>P.curve[m.k].forEach(v=>vmax=Math.max(vmax,v)));vmax*=1.05;
+    const nB=BUDGETS.length,sx=i=>pad+i*(w-pad-right)/(nB-1),sy=v=>bot-(bot-top)*v/vmax;
+    c.strokeStyle="#29243F";c.fillStyle="#99A3B5";c.font="11px 'Geist',sans-serif";c.lineWidth=1;
+    for(let g=0;g<=4;g++){const v=vmax*g/4,y=sy(v);c.beginPath();c.moveTo(pad,y);c.lineTo(w-right,y);c.stroke();c.fillText(v.toFixed(1),4,y+4)}
+    BUDGETS.forEach((bb,i)=>{if(i%2===0||i===nB-1)c.fillText(String(bb),sx(i)-6,bot+15)});
+    c.fillText("clips in the buffer",w/2-44,bot+30);
+    METH.forEach(m=>{const v=P.curve[m.k],isT=m.k==="tmr";c.strokeStyle=m.col;c.lineWidth=isT?3:1.6;c.beginPath();v.forEach((y,i)=>{i?c.lineTo(sx(i),sy(y)):c.moveTo(sx(i),sy(y))});c.stroke();
+      const i=labState.bi;c.fillStyle=m.col;c.beginPath();c.arc(sx(i),sy(v[i]),isT?5:3.5,0,7);c.fill()});
+    const i=labState.bi;c.strokeStyle="#F3C651";c.lineWidth=1.5;c.beginPath();c.arc(sx(i),sy(P.curve.tmr[i]),9,0,7);c.stroke();
+    METH.forEach((m,j)=>{const lx=pad+(j%2)*((w-pad)/2),ly=H-16+Math.floor(j/2)*13;c.fillStyle=m.col;c.fillRect(lx,ly-6,9,3);c.fillStyle="#C3CAD7";c.fillText(m.name,lx+13,ly-2)});
+  }
+  // stats
+  const st=document.getElementById("lab-stats");st.innerHTML="";
+  METH.slice().reverse().forEach(m=>{const d=h("div",{class:m.k==="tmr"?"tm":""},st);d.innerHTML=`<b>${P.mis[m.k].eps.toFixed(2)}</b>${m.name}: overall mismatch`});
+}
+document.querySelectorAll("#lab-method button").forEach(bt=>bt.addEventListener("click",()=>{document.querySelectorAll("#lab-method button").forEach(x=>x.setAttribute("aria-pressed",String(x===bt)));labState.method=bt.dataset.m;drawLab()}));
+const bIn=document.getElementById("lab-b");let labRaf=0;
+bIn.addEventListener("input",()=>{labState.bi=+bIn.value;labState.b=BUDGETS[labState.bi];document.getElementById("lab-bv").textContent=labState.b;bIn.setAttribute("aria-valuetext",labState.b+" clips");cancelAnimationFrame(labRaf);labRaf=requestAnimationFrame(runLab)});
+document.getElementById("lab-new").addEventListener("click",()=>{labState.k=(labState.k+1)%SEEDS.length;labState.seed=SEEDS[labState.k];runLab()});
+let labStarted=false;
+const io=new IntersectionObserver(es=>{if(es.some(e=>e.isIntersecting)&&!labStarted){labStarted=true;runLab()}},{rootMargin:"300px"});
+io.observe(document.getElementById("lab"));
+addEventListener("resize",()=>{if(lab&&lab.sel)drawLab()});
+
+/* ---------------- Charts ---------------- */
+const GOLD="#E3A322",INK="#15131F",SLATE="#B9B3CF",FTC="#6E6890";
+function axisY(svg,x,y0,y1,v0,v1,ticks,fmtf){for(let i=0;i<=ticks;i++){const v=v0+(v1-v0)*i/ticks,y=y0-(y0-y1)*i/ticks;el("line",{x1:x,x2:"100%",y1:y,y2:y,stroke:"#ECEAF2"},svg);el("text",{x:x-6,y:y+4,"text-anchor":"end"},svg).textContent=fmtf(v)}}
+// race chart (Table 15, Speaker 2)
+const RACE={"Fine-tuning":[1.489,2.140,1.874,2.129],"TMR":[0.454,0.488,0.604,0.613],"ER":[0.618,0.632,0.815,0.880],"EWC":[1.540,2.160,2.346,2.327],"UCL":[1.515,2.091,2.183,2.191],"OCS":[0.683,0.650,0.726,1.146],"STAR":[0.485,0.923,0.904,1.389],"C-Flat":[0.664,0.718,0.948,1.126],"CSReL":[0.558,0.534,0.658,0.743],"GenRep":[0.567,1.886,2.194,2.347],"MIR":[0.550,0.603,0.684,0.977],"POCL":[0.676,0.804,0.985,1.146],"GCR":[0.486,0.651,0.675,0.732],"SD-LoRA":[2.228,2.461,2.219,2.119]};
+let raceHi=null;
+function drawRace(){
+  const host=document.getElementById("ch-race");host.innerHTML="";
+  const W=520,H=300,L=44,R=70,T=10,B=34;const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Speaker 2 FGD per session for all methods"},host);
+  const ymax=2.6,sx=i=>L+i*(W-L-R)/4,sy=v=>H-B-(v/ymax)*(H-B-T);
+  for(let g=0;g<=5;g++){const v=g*0.5;el("line",{x1:L,x2:W-R,y1:sy(v),y2:sy(v),stroke:"#ECEAF2"},svg);el("text",{x:L-6,y:sy(v)+4,"text-anchor":"end"},svg).textContent=v.toFixed(1)}
+  for(let i=0;i<5;i++)el("text",{x:sx(i),y:H-B+18,"text-anchor":"middle"},svg).textContent="S"+i;
+  el("text",{x:(L+W-R)/2,y:H-2,"text-anchor":"middle",style:"fill:#8C86A6"},svg).textContent="after session";
+  const order=Object.keys(RACE).filter(k=>k!=="TMR"&&k!=="Fine-tuning").concat(["Fine-tuning","TMR"]);
+  order.forEach(k=>{const vals=[0.412,...RACE[k]];const isT=k==="TMR",isF=k==="Fine-tuning";const hi=raceHi===k;
+    const col=isT?GOLD:isF?FTC:(hi?INK:"#D2CDE2");const sw=isT?3.5:hi?2.6:isF?2:1.3;const op=raceHi&&!hi&&!isT?0.35:1;
+    el("polyline",{points:vals.map((v,i)=>sx(i)+","+sy(v)).join(" "),fill:"none",stroke:col,"stroke-width":sw,"stroke-dasharray":isF?"6 4":"","stroke-linejoin":"round",opacity:op},svg);
+    if(isT||isF||hi){const t=el("text",{x:sx(4)+8,y:sy(vals[4])+4,style:`font-weight:700;fill:${isT?"#946500":isF?"#5D6880":INK}`},svg);t.textContent=k}
+  });
+}
+const rl=document.getElementById("race-legend");
+Object.keys(RACE).filter(k=>k!=="TMR"&&k!=="Fine-tuning").forEach(k=>{const b=h("button",{"aria-pressed":"false"},rl);b.innerHTML=`<i style="background:#6E6890"></i>${k}`;b.onclick=()=>{raceHi=raceHi===k?null:k;[...rl.children].forEach(c=>c.setAttribute("aria-pressed",String(c===b&&raceHi===k)));drawRace()}});
+drawRace();
+// horizontal bars helper
+function hbars(id,rows,opts){
+  const host=document.getElementById(id);const W=520,rh=24,L=opts.L||104,R=58,T=4;const H=T+rows.length*rh+22;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":opts.label},host);
+  const vmax=opts.max,sx=v=>L+Math.min(v,vmax)/vmax*(W-L-R);
+  for(let g=0;g<=4;g++){const v=vmax*g/4;el("line",{x1:sx(v),x2:sx(v),y1:T,y2:H-20,stroke:"#ECEAF2"},svg);el("text",{x:sx(v),y:H-6,"text-anchor":"middle"},svg).textContent=opts.fmt(v)}
+  rows.forEach((r,i)=>{const y=T+i*rh;const isT=r.tmr;
+    el("text",{x:L-8,y:y+rh/2+4,"text-anchor":"end",style:isT?"font-weight:700;fill:#946500":r.ref?"fill:#8C86A6":""},svg).textContent=r.name;
+    el("rect",{x:L,y:y+4,width:Math.max(1,sx(r.v)-L),height:rh-8,rx:3,fill:isT?GOLD:r.ref?"#E4E1EC":r.fam||SLATE},svg);
+    el("text",{x:sx(r.v)+6,y:y+rh/2+4,style:isT?"font-weight:700":""},svg).textContent=(r.v>vmax?"▸ ":"")+r.v.toFixed(3);
+  });
+}
+const FAV=[["Fine-tuning",0.989,"ref"],["UCL",0.829],["EWC",0.720],["SD-LoRA",0.619],["OCS",0.550],["ER",0.547],["C-Flat",0.534],["STAR",0.503],["GenRep",0.458],["POCL",0.408],["GCR",0.379],["CSReL",0.378],["MIR",0.369],["TMR",0.185,"tmr"]];
+hbars("ch-fav",FAV.map(([name,v,t])=>({name,v,tmr:t==="tmr",ref:t==="ref"})),{max:1.0,fmt:v=>v.toFixed(2),label:"Average forgetting on BEAT2 per method"});
+hbars("ch-abl",[{name:"No whitening",v:0.154},{name:"Random subspace",v:0.140},{name:"Raw-feature OMP",v:0.135},{name:"Channel PCA",v:0.106},{name:"TMR (full)",v:0.042,tmr:true}],{max:0.16,L:124,fmt:v=>v.toFixed(2),label:"Ablation: rise in Speaker 2 FGD"});
+document.getElementById("ch-abl").insertAdjacentHTML("beforeend",'<p class="note" style="margin:8px 0 0">Fine-tuning, without any replay, reaches 1.077 (off this scale). Each variant forgets 2.5 to 3.7 times more than TMR.</p>');
+// nine sessions (Table 21, Speaker 2), full width, drawn as it scrolls into view
+(function(){
+  const ft=FT.map(r=>r[0]),tm=TM.map(r=>r[0]);
+  const host=document.getElementById("ch-nine");const W=1100,H=390,L=50,R=150,T=34,B=40;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"Speaker 2 FGD over nine sessions: fine-tuning rises to 1.900, TMR stays near 0.6"},host);
+  const ymax=2.5,sx=i=>L+i*(W-L-R)/8,sy=v=>H-B-(v/ymax)*(H-B-T);
+  for(let g=0;g<=5;g++){const v=g*0.5;el("line",{x1:L,x2:W-R,y1:sy(v),y2:sy(v),stroke:"#ECEAF2"},svg);el("text",{x:L-8,y:sy(v)+4,"text-anchor":"end"},svg).textContent=v.toFixed(1)}
+  for(let i=0;i<9;i++)el("text",{x:sx(i),y:H-B+20,"text-anchor":"middle"},svg).textContent=i;
+  el("text",{x:(L+W-R)/2,y:H-2,"text-anchor":"middle",style:"fill:#8C86A6"},svg).textContent="after training session";
+  el("text",{x:L-8,y:14,"text-anchor":"start",style:"fill:#8C86A6"},svg).textContent="FGD on Speaker 2";
+  const clip=el("clipPath",{id:"nineClip"},el("defs",{},svg));const cr=el("rect",{x:0,y:0,width:reduceMotion?W:0,height:H},clip);
+  const g=el("g",{"clip-path":"url(#nineClip)"},svg);
+  el("rect",{x:L,y:sy(1.362),width:W-L-R,height:sy(0.740)-sy(1.362),fill:"#F4B53F",opacity:.1},g);
+  el("text",{x:W-R-8,y:(sy(1.362)+sy(0.740))/2+4,"text-anchor":"end",style:"fill:#946500;font-size:12px"},g).textContent="fine-tuning's best is 1.84× worse than TMR's worst";
+  [[ft,FTC,"Fine-tuning","7 5",2.4],[tm,GOLD,"TMR",null,4]].forEach(([v,c,n,da,sw])=>{
+    if(n==="TMR")el("polyline",{points:v.map((y,i)=>sx(i)+","+sy(y)).join(" "),fill:"none",stroke:c,"stroke-width":14,opacity:.12,"stroke-linejoin":"round"},g);
+    el("polyline",{points:v.map((y,i)=>sx(i)+","+sy(y)).join(" "),fill:"none",stroke:c,"stroke-width":sw,"stroke-dasharray":da||"","stroke-linejoin":"round"},g);
+    v.forEach((y,i)=>{const d=el("circle",{cx:sx(i),cy:sy(y),r:n==="TMR"?5:4,fill:c},g);d.addEventListener("mouseenter",e=>showTip(`${n}, after session ${i}: FGD ${y.toFixed(3)}`,e.clientX,e.clientY));d.addEventListener("mouseleave",hideTip)});
+    const t=el("text",{x:sx(8)+12,y:sy(v[8])+5,style:`font-weight:700;font-size:14px;fill:${n==="TMR"?"#946500":"#4B4762"}`},g);t.textContent=`${n} ${v[8].toFixed(3)}`;
+  });
+  if(!reduceMotion){let done=false;new IntersectionObserver((es,o)=>{if(done||!es[0].isIntersecting)return;done=true;o.disconnect();const t0=performance.now(),D=1800;
+    const step=now=>{const u=Math.min(1,(now-t0)/D),e=1-Math.pow(1-u,3);cr.setAttribute("width",W*e);if(u<1)requestAnimationFrame(step)};requestAnimationFrame(step)},{threshold:.35}).observe(host)}
+})();
+// user study (Table 28b)
+(function(){
+  const rows=[["Naturalness",4.20,[4.04,4.36],2.34,[2.06,2.61]],["Gesture–speech timing",4.21,[4.04,4.38],2.49,[2.21,2.77]],["Lip sync",4.29,[4.13,4.46],2.54,[2.21,2.87]]];
+  const host=document.getElementById("ch-user");const W=520,rh=58,L=150,R=40,T=6,H=T+rows.length*rh+26;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"User study mean ratings"},host);
+  const sx=v=>L+(v-1)/4*(W-L-R);
+  for(let g=1;g<=5;g++){el("line",{x1:sx(g),x2:sx(g),y1:T,y2:H-22,stroke:"#ECEAF2"},svg);el("text",{x:sx(g),y:H-6,"text-anchor":"middle"},svg).textContent=g}
+  rows.forEach((r,i)=>{const y=T+i*rh;
+    el("text",{x:L-10,y:y+rh/2+4,"text-anchor":"end",style:"font-weight:600;fill:#15131F"},svg).textContent=r[0];
+    [[r[3],r[4],"#D6D2E4","Fine-tuning",y+10],[r[1],r[2],GOLD,"TMR",y+30]].forEach(([m,ci,c,n,yy])=>{
+      el("rect",{x:sx(1),y:yy,width:sx(m)-sx(1),height:16,rx:3,fill:c},svg);
+      el("line",{x1:sx(ci[0]),x2:sx(ci[1]),y1:yy+8,y2:yy+8,stroke:INK,"stroke-width":1.5},svg);
+      el("text",{x:sx(ci[1])+6,y:yy+12,style:n==="TMR"?"font-weight:700":""},svg).textContent=m.toFixed(2)+(i===0?"  "+n:"");
+    });
+  });
+})();
+
+
+/* ---------------- Reel ---------------- */
+(function(){
+  const T=[
+    {v:"beat2_3_tmr",to:"show-beat",t:"Co-speech gesture",g:"GestureLSM, 9 BEAT2 speakers",n:"−74%",e:"average forgetting vs fine-tuning",pos:"50% 30%"},
+    {v:"mospa_tmr",to:"show-mospa",t:"Reaction to spatial audio",g:"MOSPA, 3 SAM genres",n:"−75%",e:"average forgetting vs fine-tuning",pos:"60% 50%",s:1.7,o:"58% 40%"},
+    {v:"a2p_24_tmr",to:"show-a2p",t:"Two-person conversation",g:"Audio2Photoreal, 4 participants",n:"25× less",e:"forgetting than fine-tuning",pos:"50% 22%"},
+    {v:"disco_01_lock_tmr",to:"show-disco",t:"Music-to-dance",g:"DiscoForcing, 10 AIST++ genres",n:"97.5%",e:"of blind style choices prefer TMR",pos:"50% 55%",s:1.28,o:"50% 78%"}];
+  const grid=document.getElementById("reel-grid");
+  T.forEach(x=>{const a=h("a",{class:"tile",href:"#"+x.to,"aria-label":x.t+": see the comparison"},grid);
+    const v=h("video",{muted:"",loop:"",playsinline:"",preload:"none",poster:P(x.v),"aria-hidden":"true"},a);v.muted=true;v.src=V(x.v);v.style.objectPosition=x.pos;if(x.s){v.style.setProperty("--s",x.s);v.style.transformOrigin=x.o}
+    const c=h("div",{class:"cap"},a);c.innerHTML=`<b>${x.t}</b><span>${x.g}</span><strong>${x.n}</strong><em>${x.e}</em>`;});
+  if(!reduceMotion){const vids=[...grid.querySelectorAll("video")];
+    const reelIO=new IntersectionObserver(es=>{es.forEach(e=>{const v=e.target;if(e.isIntersecting)v.play().catch(()=>{});else v.pause()})},{threshold:.25});vids.forEach(v=>reelIO.observe(v));}
+})();
+
+/* ---------------- Style retention charts ---------------- */
+(function(){
+  const S={"Fine-tuning":[0.026,0.034,0.048,0.028],"MIR":[0.103,0.088,0.042,0.067],"CSReL":[0.126,0.074,0.084,0.084],"GCR":[0.191,0.115,0.112,0.098],"TMR":[0.211,0.166,0.156,0.156]};
+  const host=document.getElementById("ch-disco");const W=520,H=260,L=44,R=86,Tp=10,B=34;
+  const svg=el("svg",{viewBox:`0 0 ${W} ${H}`,role:"img","aria-label":"DiscoForcing style retention of earlier genres per session"},host);
+  const ymax=0.25,sx=i=>L+i*(W-L-R)/3,sy=v=>H-B-(v/ymax)*(H-B-Tp);
+  for(let g=0;g<=5;g++){const v=g*0.05;el("line",{x1:L,x2:W-R,y1:sy(v),y2:sy(v),stroke:"#ECEAF2"},svg);el("text",{x:L-6,y:sy(v)+4,"text-anchor":"end"},svg).textContent=v.toFixed(2)}
+  for(let i=0;i<4;i++)el("text",{x:sx(i),y:H-B+18,"text-anchor":"middle"},svg).textContent="S"+(i+1);
+  el("text",{x:(L+W-R)/2,y:H-2,"text-anchor":"middle",style:"fill:#8C86A6"},svg).textContent="after session";
+  const ly={"Fine-tuning":0,"MIR":0,"CSReL":0,"GCR":0,"TMR":0};
+  // end-label positions, nudged apart
+  const ends=Object.entries(S).map(([k,v])=>[k,sy(v[3])]).sort((a,b)=>a[1]-b[1]);for(let i=1;i<ends.length;i++)if(ends[i][1]-ends[i-1][1]<13)ends[i][1]=ends[i-1][1]+13;ends.forEach(([k,y])=>ly[k]=y);
+  Object.entries(S).forEach(([k,v])=>{const isT=k==="TMR",isF=k==="Fine-tuning";const col=isT?GOLD:isF?FTC:"#C9C4DA";
+    el("polyline",{points:v.map((y,i)=>sx(i)+","+sy(y)).join(" "),fill:"none",stroke:col,"stroke-width":isT?3.5:isF?2:1.6,"stroke-dasharray":isF?"6 4":"","stroke-linejoin":"round"},svg);
+    v.forEach((y,i)=>{const d=el("circle",{cx:sx(i),cy:sy(y),r:isT?4:3,fill:col},svg);d.addEventListener("mouseenter",e=>showTip(`${k}, after session ${i+1}: SR ${y.toFixed(3)}`,e.clientX,e.clientY));d.addEventListener("mouseleave",hideTip)});
+    el("text",{x:sx(3)+8,y:ly[k]+4,style:isT?"font-weight:700;fill:#946500":isF?"fill:#4B4762":""},svg).textContent=k+" "+v[3].toFixed(3);
+  });
+  hbars("ch-uni",[{name:"TMR",v:0.304,tmr:true},{name:"MIR",v:0.282},{name:"GCR",v:0.248},{name:"CSReL",v:0.238},{name:"Fine-tuning",v:0.093,ref:true}],{max:0.4,fmt:v=>v.toFixed(1),label:"UniMuMo mean style retention of earlier genres"});
+})();
+
+/* copy bibtex */
+document.getElementById("copy").addEventListener("click",e=>{navigator.clipboard&&navigator.clipboard.writeText(document.getElementById("bibtex").textContent).then(()=>{e.target.textContent="Copied";setTimeout(()=>e.target.textContent="Copy",1500)})});
+</script>
+</body>
+</html>
