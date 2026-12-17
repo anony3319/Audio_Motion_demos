@@ -2,6 +2,8 @@
 
 Project page for **Temporal-Modal Replay (TMR)**, a continual-learning method for audio-driven 3D motion generation.
 
+**▶ View the project page: [https://anony3319.github.io/Audio_Motion_demos/](https://anony3319.github.io/Audio_Motion_demos/)**
+
 Audio-driven motion generators are trained once and frozen, yet the voices, rhythms and dance styles they serve keep changing. TMR lets a generator learn new speakers, sound types, conversation partners and dance genres while keeping what it learned before. It selects which past clips to replay by matching how the audio unfolds over time, along every temporal mode, each in its own units. It adds no parameters and no inference cost.
 
 **On the page**
